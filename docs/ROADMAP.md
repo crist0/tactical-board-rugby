@@ -70,7 +70,7 @@
 - [x] 7.8 - Implementar navegación frame por frame manual
 - [ ] 7.9 - Sincronizar playhead con reproducción
 
-## FASE 8: Herramientas de Anotación
+## FASE 8: Herramientas de Anotación - COMPLETED
 - [x] 8.1 - Crear panel de herramientas en sidebar izquierdo - COMPLETED
 - [x] 8.2 - Implementar herramienta Flecha personalizada - COMPLETED
 - [x] 8.3 - Implementar herramienta Línea libre - COMPLETED
