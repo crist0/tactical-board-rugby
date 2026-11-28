@@ -1,0 +1,65 @@
+# Project Rules: Tactical Rugby Board
+
+## Project Context
+- Web application for visualizing and animating Rugby 7s tactics.
+- **Frontend:** Vue.js 3 (Vite) + SCSS.
+- **Backend:** Node.js (Express) + PostgreSQL (future).
+- **Animation Logic:** Must be written in **Vanilla JavaScript only** to ensure performance and framework-agnostic decoupling.
+
+## Code & Architecture Standards
+- **Modularity:** Strictly separate business logic from presentation logic.
+- **Frontend:** Components in `src/components/`, organized by feature into subfolders (`layout/`, `field/`, `canvas/`, `players/`, `ball/`, `controls/`, `timeline/`).
+- **Composition API:** All Vue components use `<script setup>`.
+- **Styling:** SCSS with `scoped` styles + global variables in `src/assets/styles/variables.scss`.
+- **Naming:** Descriptive English for variables and functions (e.g., `playerMovement`, `ballTrajectory`).
+- **Database:** Schemas must follow the definitions in `docs/ARCHITECTURE.md`.
+## Current Folder Structure
+```
+src/
+├── App.vue                          # Root layout: CSS Grid App Shell
+├── main.js                          # Vite entry point
+├── assets/styles/
+│   ├── global.scss                  # Global styles
+│   └── variables.scss               # SCSS variables
+├── components/
+│   ├── layout/                      # AppHeader, AppFooter, Left/RightSidebar, FieldCenter
+│   ├── field/                       # RugbyField, FieldLines, FieldGrid
+│   ├── canvas/                      # DrawingLayer, FloatingTextEditor
+│   ├── players/                     # Player
+│   ├── ball/                        # Ball
+│   ├── controls/                    # ZoomControls
+│   └── timeline/                    # TimelineKeyframe, ContextMenu
+├── stores/                          # Pinia stores
+│   ├── playStore.js                 # Players + ball + drawings state
+│   ├── playbackStore.js             # Keyframes + playback engine
+│   ├── uiStore.js                   # UI shell state
+│   ├── drawingStore.js              # Drawing tool config
+│   └── historyStore.js              # Undo/Redo snapshot stacks
+└── views/
+    └── HomeView.vue
+```
+
+## Active Stores (Pinia)
+| Store | Responsibility |
+|---|---|
+| **playStore** | Master state of 30 players + ball + drawings[] + linkedTo. |
+| **playbackStore** | Keyframes[] (immutable snapshots) + playback engine (lerp interpolation via rAF). |
+| **uiStore** | Panel visibility, zoomLevel (1.0-3.0), pan, showGrid, playerSize. |
+| **drawingStore** | Drawing tool configuration (activeTool, stroke, text). |
+| **historyStore** | Undo/Redo stacks (past[], future[]), MAX_HISTORY_LENGTH = 20. |
+## Work Protocol (Efficiency & Precision)
+1. **Plan Phase:** Before coding, present a plan of steps. If the task affects the database or animation logic, ask for explicit confirmation.
+2. **Act Phase:** Implement code following the approved plan. Do not make changes outside the scope of the current task.
+3. **File Validation:** Before proposing a change, read the related files to understand the current context and avoid code duplication.
+4. **Dependencies:** It is forbidden to install new NPM libraries without asking. Prioritize use of what is already installed.
+
+## Living Documentation — MANDATORY
+- **`docs/ARCHITECTURE.md`** and **`docs/DEVELOPMENT.md`** are the Single Source of Truth for architecture and conventions.
+- **`.clinerules`** is Cline's operational memory. It must always reflect the real `src/` structure.
+- Whenever **new stores, new components, or new architectural patterns** are introduced, all three files (`docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, and `.clinerules`) MUST be updated in the same commit.
+- A task is not considered complete if the living documentation is not synchronized.
+
+## Rugby-Specific Rules
+- The field must respect standard proportions (100m x 70m, mapped to viewBox 1240x740).
+- The coordinate system must be consistent between DB storage and SVG/DOM rendering.
+- 1 real meter = 10 SVG units. The 20-unit offset handles the run-off boundary.

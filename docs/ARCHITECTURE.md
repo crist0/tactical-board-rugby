@@ -18,20 +18,38 @@ Tactical Board Rugby is a Vue 3 application for creating and animating rugby pla
 ### /src/components
 Organized by feature/module:
 - **layout/** - Main layout components (header, sidebars, footer)
+  - `AppHeader.vue` - Top bar with Undo/Redo buttons
+  - `AppFooter.vue` - Timeline + playback controls (play/pause/stop, loop, speed, keyframe navigation)
+  - `LeftSidebar.vue` - Drawing tools panel (tool selector, stroke config, text options, grid toggle, zoom)
+  - `RightSidebar.vue` - Team bench (draggable players/ball, color pickers, reset)
+  - `FieldCenter.vue` - Wrapper for the RugbyField component
 - **field/** - Rugby field rendering components
+  - `RugbyField.vue` - Main SVG field with element drag/drop, pan/zoom, text editor integration
+  - `FieldLines.vue` - Reglementary rugby field lines in SVG
+  - `FieldGrid.vue` - Optional 5m alignment grid overlay
+- **canvas/** - SVG drawing layer and floating text editor
+  - `DrawingLayer.vue` - SVG `<g>` layer for all annotation rendering (pencil, line, curve, shapes, text), mouse-based drawing, eraser interaction
+  - `FloatingTextEditor.vue` - Positioned `<textarea>` for text annotation input/editing, position-synced with SVG viewBox via periodic polling
 - **players/** - Player-related components
+  - `Player.vue` - Single player circle with number, linked highlight visual
 - **ball/** - Ball component
-- **controls/** - UI controls (playback, zoom, etc.)
-- **annotations/** - Drawing tools (arrows, lines, text, markers)
+  - `Ball.vue` - Oval-shaped ball element
+- **controls/** - UI controls
+  - `ZoomControls.vue` - Zoom in/out/reset buttons
+- **timeline/** - Keyframe timeline UI
+  - `TimelineKeyframe.vue` - Individual keyframe block with drag source/target, delete button
+  - `ContextMenu.vue` - Teleported floating menu for keyframe operations
 
 ### /src/composables
 Reusable composition functions following Vue 3 best practices.
 
 ### /src/stores
 Pinia stores for global state management:
-- **playStore** - Manages players and ball state as the canonical tactical element model (bench/field location + coordinates)
-- **uiStore** - UI shell state for panel visibility (`isRightSidebarOpen`, `isTimelineOpen`), zoom (`zoomLevel`, constrained from 1.0x to 3.0x), and pan (`panX`, `panY`) for drag navigation
-- **playbackStore** - "Owner of the Match State". Manages an array of keyframes (independent snapshots capturing player positions, ball position, and ball linking). Controls the active keyframe index, and provides actions for keyframe CRUD operations. Integrates with playStore via auto-save on position updates.
+- **playStore** - Manages players and ball state as the canonical tactical element model (bench/field location + coordinates). Stores the `drawings[]` array for canvas annotations. Source of truth for team colors (`teamAColor`, `teamBColor`) persisted to LocalStorage.
+- **uiStore** - UI shell state for panel visibility (`isRightSidebarOpen`, `isTimelineOpen`), zoom (`zoomLevel`, constrained from 1.0x to 3.0x), pan (`panX`, `panY`) for drag navigation, and element sizing (`playerSize`).
+- **playbackStore** - "Owner of the Match State". Manages an array of keyframes (independent snapshots capturing player positions, ball position, ball linking, and drawings). Controls the active keyframe index (`currentKeyframeIndex`), provides keyframe CRUD operations (add, duplicate, insert, delete, reset), and manages playback state (`isPlaying`, `isLooping`, `playbackSpeed`, interpolation progress).
+- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), and text config (`fontSize`, `hasShadow`, `hasBorder`).
+- **historyStore** - Undo/Redo snapshot stacks (`past[]`, `future[]`). Each snapshot captures a lightweight clone of playStore (players, ball, drawings) and playbackStore (keyframes, currentKeyframeIndex). Implements the Memento pattern with a configurable max history length (20). Uses an `isTracking` guard to prevent re-recording during undo/redo application.
 
 ### /src/utils
 Utility functions and constants.
@@ -196,6 +214,73 @@ The keyframe system follows a store-to-store data flow pattern:
 │  └─────────────────────────────────┘   │
 └─────────────────────────────────────────┘
 ```
+
+### Drawings Data Flow (Phase 8)
+
+Canvas annotations (drawings) are stored as an array in `playStore.drawings`. Each drawing object has a unique `id`, a `type` (pencil/line/curve/rectangle/circle/triangle/text), and type-specific geometry data (e.g., `points[]` for pencil, `startX`/`startY`/`endX`/`endY` for shapes, `content` for text).
+
+1. **Capture into Keyframes:** `playbackStore.createSnapshot()` deep-clones `playStore.drawings` via `deepClone()` and includes the cloned array in the snapshot. This ensures each keyframe stores an independent copy of annotations.
+
+2. **Auto-Save on Drawing Mutations:** Every drawing mutation action in `playStore` (`addDrawing`, `updateDrawing`, `removeDrawing`, `clearDrawings`) calls `playbackStore.saveSnapshot()` at the end, persisting the annotation change into the active keyframe immediately.
+
+3. **Apply on Keyframe Load:** When `loadKeyframe(index)` is called, `_applySnapshot()` overwrites `playStore.drawings` with `deepClone(snapshot.drawings || [])`.
+
+4. **Static During Playback Interpolation:** During playback, `_tick()` only interpolates player and ball positions. Drawings are **never modified during interpolation frames**. They remain static until the segment completes, at which point `_applySnapshot(toKF)` replaces the drawings array entirely. This means annotations "snap" to the next keyframe's configuration at segment boundaries rather than smoothly animating — this is intentional per the spec.
+
+5. **Rendering:** `DrawingLayer.vue` renders all drawings as SVG elements inside a `<g>` layer within the field's root SVG. Shapes are rendered as `<polyline>`, `<line>`, `<rect>`, `<ellipse>`, `<polygon>`, `<path>`, and `<text>` elements. A live preview of the stroke currently being drawn is rendered in parallel.
+
+6. **Text Tool:** Single-click on the field while the `text` tool is active emits a `start-text-edit` event. `RugbyField.vue` opens `FloatingTextEditor.vue` at the clicked SVG coordinates. On confirm, a new text drawing is added to `playStore.drawings` via `addDrawing()`. Double-clicking an existing text annotation reopens the editor for editing.
+
+7. **Eraser Tool:** When the `eraser` tool is active, clicking on any rendered shape calls `playStore.removeDrawing(id)`, which removes it from the array and triggers `saveSnapshot()`.
+
+### Undo/Redo Architecture (Phase 6)
+
+The `historyStore` implements a Memento pattern with two stacks: `past[]` (undo) and `future[]` (redo).
+
+#### Snapshot Structure
+
+Each snapshot captures a lightweight, non-reactive clone of both stores:
+```
+{
+  players:     [{ id, x, y, location }, ...],   // 30 player entries
+  ball:        { id, x, y, location, linkedTo },
+  drawings:    deepClone(playStore.drawings),
+  keyframes:   deepClone(playbackStore.keyframes),
+  currentKeyframeIndex: number
+}
+```
+
+#### Capture Mechanism (`historyStore.saveState()`)
+
+- Called from critical mutation points:
+  - `playStore.updateItemPosition()` — **during drag start** (`setDragging` with status=true), not on every mouse-move
+  - `playStore.returnToBench()` — before the mutation
+  - `playStore.moveItemToField()` — before the mutation
+  - `playStore.resetBoard()` — before the mutation
+  - `playbackStore.addKeyframe()`, `duplicateKeyframeToEnd()`, `insertKeyframeAfter()`, `deleteKeyframe()` — before the mutation
+  - `DrawingLayer.onMouseDown()` / `onShapeClick()` / `onTextEditorConfirm()` — before drawing mutation
+  - `AppFooter.handleDropEvent()` — before keyframe reorder mutation
+
+- Pushes the current snapshot onto `past[]`, clears `future[]` (any new action invalidates the redo timeline).
+- Enforces `MAX_HISTORY_LENGTH = 20` by shifting the oldest entry when past exceeds the limit.
+
+#### Apply Mechanism (`historyStore.undo()` / `historyStore.redo()`)
+
+1. Sets `isTracking = false` to prevent `saveState()` from re-recording during the overwrite.
+2. Pops the target snapshot from the appropriate stack.
+3. Captures the current state and pushes it to the opposite stack (so the other operation can return).
+4. Calls `applySnapshot()` which directly mutates `playStore.players`, `playStore.ball`, `playStore.drawings`, `playbackStore.keyframes`, and `playbackStore.currentKeyframeIndex`.
+5. Sets `isTracking = true` to resume normal recording.
+
+#### Keyboard Shortcuts
+
+Registered in `App.vue` via global `keydown` listener:
+- `Ctrl+Z` / `⌘+Z` → Undo
+- `Ctrl+Shift+Z` / `⌘+Shift+Z` or `Ctrl+Y` / `⌘+Y` → Redo
+
+#### UI Integration
+
+`AppHeader.vue` renders Undo and Redo buttons, disabled when the respective stack is empty (`past.length === 0` for Undo, `future.length === 0` for Redo).
 
 ## Timeline UI (Visual Keyframe Interface)
 

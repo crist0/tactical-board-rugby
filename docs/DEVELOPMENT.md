@@ -117,9 +117,110 @@ The link is broken (and `ball.linkedTo` set back to `null`) under these conditio
 - `resetBoard()` is called.
 - A manual call to `linkBallToPlayer(null)` is issued.
 
+## Undo/Redo Snapshots (Phase 6)
+
+The `historyStore` implements a **Memento pattern** with two stacks:
+
+- **`past[]`** — Stack of state snapshots captured before each mutation. Enables Undo.
+- **`future[]`** — Stack of states pushed during Undo. Enables Redo.
+
+### Snapshot Structure
+
+Each snapshot is a lightweight, non-reactive clone:
+```js
+{
+  players:     [{ id, x, y, location }, ...],  // 30 player entries
+  ball:        { id, x, y, location, linkedTo },
+  drawings:    deepClone(playStore.drawings),
+  keyframes:   deepClone(playbackStore.keyframes),
+  currentKeyframeIndex: number
+}
+```
+
+Snapshots are captured via `JSON.parse(JSON.stringify())` to guarantee independence from Vue's reactive proxy system.
+
+### Capture Points
+
+`historyStore.saveState()` is called **before** any mutation from:
+- Drag start (`playStore.setDragging()` with `status=true`)
+- `returnToBench()`, `moveItemToField()`, `resetBoard()`
+- All keyframe CRUD (`addKeyframe`, `duplicateKeyframeToEnd`, `insertKeyframeAfter`, `deleteKeyframe`)
+- All drawing mutations (shape/draw/erase/text confirm) in `DrawingLayer.vue` and `RugbyField.vue`
+- Keyframe reorder (`handleDropEvent` in `AppFooter.vue`)
+
+### applySnapshot Strategy
+
+When `undo()` or `redo()` is called, `isTracking` is set to `false` to prevent the overwrite operation from being re-recorded. After mutation, `isTracking` returns to `true`.
+
+## SVG Coordinate Conventions
+
+### DrawingLayer Coordinate Mapping
+
+`DrawingLayer.vue` converts mouse coordinates to SVG viewBox space using the root SVG's ScreenCTM (Current Transformation Matrix):
+
+```js
+const getSvgPoint = (event) => {
+  const svg = event.target.closest('svg');
+  const ctm = svg.getScreenCTM();
+  const pt = new DOMPoint(event.clientX, event.clientY);
+  const svgPoint = pt.matrixTransform(ctm.inverse());
+  return { x: svgPoint.x, y: svgPoint.y };
+};
+```
+
+This correctly handles zoom/pan transforms since the matrix accounts for all CSS and SVG transforms on the field.
+
+### FloatingTextEditor Position Sync
+
+`FloatingTextEditor.vue` uses the same `getScreenCTM().inverse()` technique to compute its absolute pixel position relative to the `.rugby-field` container:
+
+```js
+const recalculatePosition = () => {
+  const ctm = svg.getScreenCTM();
+  const pt = new DOMPoint(props.x, props.y);
+  const svgPt = pt.matrixTransform(ctm);
+  const fieldRect = field.getBoundingClientRect();
+  pixelX = svgPt.x - fieldRect.left;
+  pixelY = svgPt.y - fieldRect.top;
+};
+```
+
+Because zoom/pan changes are not reflected in Vue reactive properties after they happen, the editor recalculates position on a **50ms polling interval** (`setInterval` in `onMounted`) rather than relying on property watchers. This ensures the textarea stays visually aligned with its SVG coordinate during zoom/pan operations.
+
+### DrawingLayer Pointer-Event Toggle
+
+When `drawingStore.activeTool === 'cursor'`, the entire `DrawingLayer` `<g>` sets `pointerEvents: 'none'` so that mouse events pass through to player/ball `foreignObject` elements for drag operations. When any drawing tool is active, pointer-events revert to `'auto'` so the layer can capture mouse events for drawing.
+
+## Keyframe Auto-Save Behavior
+
+Keyframe state persistence follows an **auto-save on every mutation** pattern rather than requiring explicit user saves:
+
+| Trigger | Action | Auto-save effect |
+|---|---|---|
+| `updateItemPosition()` | Player/ball drag within field | Updates active keyframe's positions |
+| `moveItemToField()` | Drag from bench to field | Updates active keyframe's positions |
+| `returnToBench()` | Double-click to bench | Updates active keyframe + saves history |
+| `resetBoard()` | Reset button | Updates active keyframe + saves history |
+| `addDrawing()` | New annotation created | Saves drawings array into active keyframe |
+| `updateDrawing()` | Annotation modified | Saves drawings array into active keyframe |
+| `removeDrawing()` | Annotation deleted | Saves drawings array into active keyframe |
+| `clearDrawings()` | Clear all drawings | Saves empty drawings array into active keyframe |
+
+The auto-save is implemented as a lazy-import call at the end of each action:
+```js
+const playbackStore = await this._getPlaybackStore();
+await playbackStore.saveSnapshot();
+```
+
+This pattern means users never need to manually "save a keyframe" — the active keyframe always reflects the current visual state.
+
 ### Known Technical Debt
 
-**Initial Sync Gap:** The +15 unit offset occasionally lags on the very first frame of linking. To be refactored during the Phase 5 animation engine implementation.
+1. **Initial Sync Gap (Phase 4):** The +15 SVG-unit offset applied to the ball when linking to a player occasionally lags on the very first frame of linking. This is because `linkBallToPlayer()` sets the ball position immediately, but visual rendering may not update until the next reactive tick. To be refactored when the animation engine is revisited.
+
+2. **Speed Options Limited (Phase 7):** The playback speed selector in `AppFooter.vue` cycles through only 3 values: `[0.5x, 1x, 2x]`, while the spec defines 5 options (0.5s, 1s, 1.5s, 2s, 3s). The current implementation uses a speed multiplier where 1x = 1000ms duration, rather than absolute duration values. The `duration` is computed in `_tick()` as `1000 / this.playbackSpeed` ms, so 2x = 500ms. This simplification works for the current needs but should align with the spec when time-based animation (using actual seconds per segment) is needed.
+
+3. **No Marker Types (Phase 8.11):** The drawing tools include basic shapes (rectangle, circle, triangle) but no specialized "marker/cone" type with preset sizes/colors. Only the generic stroke config panel is available for all drawing tools.
 
 ## Git Workflow
 - Commit at the end of each completed TASK.

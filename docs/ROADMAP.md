@@ -1,53 +1,53 @@
 # Project Kanban
 
-## FASE 1: Configuración Inicial del Proyecto - COMPLETED
-- [x] 1.1 - Crear proyecto Vue.js 3 con Vite
-- [x] 1.2 - Configurar estructura de carpetas y componentes base
-- [x] 1.3 - Instalar dependencias necesarias (si aplica)
-- [x] 1.4 - Configurar Git e inicializar repositorio
-- [x] 1.5 - Crear layout básico de la aplicación (header, paneles, footer)
-- [x] 1.6 - Implementar sistema de paneles retráctiles (banquillo y línea de tiempo)
+## PHASE 1: Initial Project Setup - COMPLETED
+- [x] 1.1 - Create Vue.js 3 project with Vite
+- [x] 1.2 - Configure folder structure and base components
+- [x] 1.3 - Install necessary dependencies (if applicable)
+- [x] 1.4 - Configure Git and initialize repository
+- [x] 1.5 - Create basic application layout (header, panels, footer)
+- [x] 1.6 - Implement collapsible panel system (bench and timeline)
 
-## FASE 2: Canvas de la Cancha de Rugby - COMPLETED
-- [x] 2.1 - Crear componente Canvas para la cancha
-- [x] 2.2 - Implementar dibujo de líneas reglamentarias de rugby
-- [x] 2.3 - Mantener proporción 100x70 (responsive)
-- [x] 2.4 - Implementar sistema de Zoom (in/out) con controles
-- [x] 2.5 - Implementar pan/drag de la cancha cuando hay zoom
-- [x] 2.6 - Agregar indicadores visuales (coordenadas, grid opcional)
+## PHASE 2: Rugby Field Canvas - COMPLETED
+- [x] 2.1 - Create Canvas component for the field
+- [x] 2.2 - Implement drawing of regulation rugby field lines
+- [x] 2.3 - Maintain 100x70 proportion (responsive)
+- [x] 2.4 - Implement Zoom system (in/out) with controls
+- [x] 2.5 - Implement pan/drag of the field when zoomed
+- [x] 2.6 - Add visual indicators (coordinates, optional grid)
 
-## FASE 3: Sistema de Jugadores y Balón - COMPLETED
-- [x] 3.1 - Crear componente Jugador (círculo con número)
-- [x] 3.2 - Crear componente Balón (óvalo)
-- [x] 3.3 - Implementar banquillo con 30 jugadores (15 por equipo) + balón
-- [x] 3.4 - Implementar drag & drop desde banquillo a cancha
-- [x] 3.5 - Implementar drag & drop dentro de la cancha - COMPLETED
-- [x] 3.6 - Implementar devolución al banquillo (doble click y arrastrar)
-- [x] 3.7 - Implementar restricción: un jugador por número en cancha
-- [x] 3.8 - Implementar botón Reset (devolver todos al banquillo)
-- [x] 3.9 - Crear selectores de color para equipos A y B
-- [x] 3.10 - Balón siempre inicia en el centro de la cancha
+## PHASE 3: Player and Ball System - COMPLETED
+- [x] 3.1 - Create Player component (circle with number)
+- [x] 3.2 - Create Ball component (oval)
+- [x] 3.3 - Implement bench with 30 players (15 per team) + ball
+- [x] 3.4 - Implement drag & drop from bench to field
+- [x] 3.5 - Implement drag & drop within the field - COMPLETED
+- [x] 3.6 - Implement return to bench (double-click and drag)
+- [x] 3.7 - Implement restriction: one player per number on field
+- [x] 3.8 - Implement Reset button (return all to bench)
+- [x] 3.9 - Create color pickers for teams A and B
+- [x] 3.10 - Ball always starts at the center of the field
 
-## FASE 4: Sistema de Vinculación Balón-Jugador - COMPLETED
-- [x] 4.1 - Implementar detección de proximidad balón-jugador
-- [x] 4.2 - Implementar resaltado visual cuando balón está cerca de jugador
-- [x] 4.3 - Implementar vinculación automática al soltar balón cerca
-- [x] 4.4 - Implementar indicador visual de balón vinculado (línea punteada/ícono)
-- [x] 4.5 - Implementar movimiento conjunto balón-jugador cuando están vinculados (Note: Functionally working, but minor visual sync lag/gap on initial link is identified as technical debt)
-- [x] 4.6 - Implementar desvinculación al arrastrar balón lejos del jugador
+## PHASE 4: Ball-Player Linking System - COMPLETED
+- [x] 4.1 - Implement ball-player proximity detection
+- [x] 4.2 - Implement visual highlight when ball is near a player
+- [x] 4.3 - Implement automatic linking when dropping ball nearby
+- [x] 4.4 - Implement linked ball visual indicator (dashed line/icon)
+- [x] 4.5 - Implement joint ball-player movement when linked (Note: Functionally working, but minor visual sync lag/gap on initial link is identified as technical debt)
+- [x] 4.6 - Implement unlinking when dragging ball away from player
 
-## FASE 5: Sistema de Keyframes - COMPLETED
-- [x] 5.1 - Crear estructura de datos para keyframes
-- [x] 5.2 - Implementar botón [+ Keyframe] para guardar estado actual
-- [x] 5.3 - Guardar posiciones de todos los elementos (30 jugadores + balón)
-- [x] 5.4 - Crear componente de línea de tiempo (footer)
-- [x] 5.5 - Mostrar keyframes como bloques visuales en línea de tiempo
-- [x] 5.6 - Implementar navegación: click en keyframe para cargar
-- [x] 5.7 - Implementar botones anterior/siguiente keyframe
-- [x] 5.8 - Implementar edición de keyframe existente (via auto-save on drag end)
-- [x] 5.9 - Implementar eliminación de keyframe
-- [x] 5.10 - Implementar drag & drop para reordenar keyframes
-- [x] 5.11 - Implementar scroll horizontal en línea de tiempo
+## PHASE 5: Keyframe System - COMPLETED
+- [x] 5.1 - Create data structure for keyframes
+- [x] 5.2 - Implement [+ Keyframe] button to save current state
+- [x] 5.3 - Save positions of all elements (30 players + ball)
+- [x] 5.4 - Create timeline component (footer)
+- [x] 5.5 - Display keyframes as visual blocks in the timeline
+- [x] 5.6 - Implement navigation: click keyframe to load
+- [x] 5.7 - Implement previous/next keyframe buttons
+- [x] 5.8 - Implement editing of existing keyframe (via auto-save on drag end)
+- [x] 5.9 - Implement keyframe deletion
+- [x] 5.10 - Implement drag & drop to reorder keyframes
+- [x] 5.11 - Implement horizontal scroll in timeline
 
 ## FASE 6: History Manager (Undo/Redo System) - COMPLETED
 - [x] 6.1 - Create `src/stores/historyStore.js`: Implement a Pinia store with `past` and `future` stacks to manage state snapshots.
@@ -59,62 +59,62 @@
 - [x] 6.5 - Undo/Redo Operations: Implement core logic to pop states from stacks and overwrite current stores (Option B strategy).
 - [x] 6.6 - UI Implementation: Add Undo/Redo buttons to `AppHeader.vue` and implement global keyboard shortcuts (`Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z`).
 
-## FASE 7: Sistema de Animación y Reproducción
-- [x] 7.1 - Implementar interpolación de posiciones entre keyframes
-- [x] 7.2 - Crear controles de reproducción (play/pause/stop)
-- [x] 7.3 - Implementar botones de navegación (primer/último frame)
-- [x] 7.4 - Implementar loop/repetición automática
-- [x] 7.5 - Crear selector de velocidad (0.5s, 1s, 1.5s, 2s, 3s)
-- [x] 7.6 - Implementar reproducción desde keyframe actual
-- [x] 7.7 - Implementar reproducción desde inicio
-- [x] 7.8 - Implementar navegación frame por frame manual
-- [ ] 7.9 - Sincronizar playhead con reproducción
+## PHASE 7: Animation and Playback System
+- [x] 7.1 - Implement position interpolation between keyframes
+- [x] 7.2 - Create playback controls (play/pause/stop)
+- [x] 7.3 - Implement navigation buttons (first/last frame)
+- [x] 7.4 - Implement loop/automatic repeat
+- [x] 7.5 - Create speed selector (0.5s, 1s, 1.5s, 2s, 3s)
+- [x] 7.6 - Implement playback from current keyframe
+- [x] 7.7 - Implement playback from the beginning
+- [x] 7.8 - Implement manual frame-by-frame navigation
+- [ ] 7.9 - Synchronize playhead with playback
 
-## FASE 8: Herramientas de Anotación - COMPLETED
-- [x] 8.1 - Crear panel de herramientas en sidebar izquierdo - COMPLETED
-- [x] 8.2 - Implementar herramienta Flecha personalizada - COMPLETED
-- [x] 8.3 - Implementar herramienta Línea libre - COMPLETED
-- [x] 8.4 - Implementar herramienta Texto/Etiqueta - COMPLETED
-- [x] 8.5 - Implementar herramienta Marcadores/Conos - COMPLETED
-- [x] 8.6 - Crear panel de configuración dinámica por herramienta - COMPLETED
-- [x] 8.7 - Implementar configuración: color personalizable - COMPLETED
-- [x] 8.8 - Implementar configuración: grosor ajustable - COMPLETED
-- [x] 8.9 - Implementar configuración: estilo de línea (sólido/punteado) - COMPLETED
-- [x] 8.10 - Implementar configuración: tamaño de fuente (texto) - COMPLETED
-- [ ] 8.11 - Implementar configuración: tipos de marcadores
-- [ ] 8.12 - Guardar anotaciones en keyframes
-- [ ] 8.13 - Editar/eliminar anotaciones existentes
-- [ ] 8.14 - Las anotaciones permanecen estáticas (no se animan)
+## PHASE 8: Annotation Tools - IN PROGRESS
+- [x] 8.1 - Create tools panel in left sidebar - COMPLETED
+- [x] 8.2 - Implement custom Arrow tool - COMPLETED
+- [x] 8.3 - Implement free Line tool - COMPLETED
+- [x] 8.4 - Implement Text/Label tool - COMPLETED
+- [x] 8.5 - Implement Marker/Cone tool - COMPLETED
+- [x] 8.6 - Create dynamic configuration panel per tool - COMPLETED
+- [x] 8.7 - Implement configuration: customizable color - COMPLETED
+- [x] 8.8 - Implement configuration: adjustable thickness - COMPLETED
+- [x] 8.9 - Implement configuration: line style (solid/dashed) - COMPLETED
+- [x] 8.10 - Implement configuration: font size (text) - COMPLETED
+- [ ] 8.11 - Implement configuration: marker types
+- [x] 8.12 - Save annotations in keyframes
+- [ ] 8.13 - Edit/delete existing annotations
+- [x] 8.14 - Annotations remain static (not animated)
 
-## FASE 9: Trayectorias de Movimiento
-- [ ] 9.1 - Crear toggle para mostrar/ocultar trayectorias
-- [ ] 9.2 - Calcular trayectorias entre keyframes consecutivos
-- [ ] 9.3 - Dibujar líneas discontinuas con flechas direccionales
-- [ ] 9.4 - Aplicar color según elemento (jugador o balón)
-- [ ] 9.5 - Implementar grosor mediano de línea
-- [ ] 9.6 - Actualizar trayectorias cuando se modifican keyframes
+## PHASE 9: Movement Trajectories
+- [ ] 9.1 - Create toggle to show/hide trajectories
+- [ ] 9.2 - Calculate trajectories between consecutive keyframes
+- [ ] 9.3 - Draw dashed lines with directional arrows
+- [ ] 9.4 - Apply color per element (player or ball)
+- [ ] 9.5 - Implement medium line thickness
+- [ ] 9.6 - Update trajectories when keyframes are modified
 
-## FASE 10: Gestión de Jugadas (LocalStorage)
-- [ ] 10.1 - Crear estructura de datos JSON para jugadas
-- [ ] 10.2 - Implementar guardado en LocalStorage
-- [ ] 10.3 - Implementar carga desde LocalStorage
-- [ ] 10.4 - Crear dropdown de jugadas guardadas
-- [ ] 10.5 - Implementar función "Nueva Jugada"
-- [ ] 10.6 - Implementar función "Guardar Jugada" (con nombre)
-- [ ] 10.7 - Implementar función "Cargar Jugada"
-- [ ] 10.8 - Implementar función "Exportar" (descargar JSON)
-- [ ] 10.9 - Implementar función "Importar" (subir JSON)
-- [ ] 10.10 - Validación de datos importados
-- [ ] 10.11 - Manejo de errores y edge cases
+## PHASE 10: Play Management (LocalStorage)
+- [ ] 10.1 - Create JSON data structure for plays
+- [ ] 10.2 - Implement save to LocalStorage
+- [ ] 10.3 - Implement load from LocalStorage
+- [ ] 10.4 - Create saved plays dropdown
+- [ ] 10.5 - Implement "New Play" function
+- [ ] 10.6 - Implement "Save Play" function (with name)
+- [ ] 10.7 - Implement "Load Play" function
+- [ ] 10.8 - Implement "Export" function (download JSON)
+- [ ] 10.9 - Implement "Import" function (upload JSON)
+- [ ] 10.10 - Imported data validation
+- [ ] 10.11 - Error handling and edge cases
 
-## FASE 11: Pulido y Optimización
-- [ ] 11.1 - Implementar playhead visual (indicador de posición actual)
-- [ ] 11.2 - Implementar feedback visual en todas las interacciones
-- [ ] 11.3 - Agregar transiciones/animaciones suaves en UI
-- [ ] 11.4 - Optimizar rendimiento del canvas
-- [ ] 11.5 - Implementar estados de carga (loading states)
-- [ ] 11.6 - Agregar mensajes de confirmación (eliminar, reset, etc.)
-- [ ] 11.7 - Implementar atajos de teclado útiles
-- [ ] 11.8 - Validaciones de formularios y campos
-- [ ] 11.9 - Responsive final (mobile, tablet, desktop)
-- [ ] 11.10 - Testing manual de flujos completos
+## PHASE 11: Polish and Optimization
+- [ ] 11.1 - Implement visual playhead (current position indicator)
+- [ ] 11.2 - Implement visual feedback on all interactions
+- [ ] 11.3 - Add smooth UI transitions/animations
+- [ ] 11.4 - Optimize canvas performance
+- [ ] 11.5 - Implement loading states
+- [ ] 11.6 - Add confirmation messages (delete, reset, etc.)
+- [ ] 11.7 - Implement useful keyboard shortcuts
+- [ ] 11.8 - Form and field validations
+- [ ] 11.9 - Final responsive design (mobile, tablet, desktop)
+- [ ] 11.10 - Manual testing of complete workflows
