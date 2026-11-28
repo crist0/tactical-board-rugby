@@ -27,9 +27,9 @@ Organized by feature/module:
   - `RugbyField.vue` - Main SVG field with element drag/drop, pan/zoom, text editor integration
   - `FieldLines.vue` - Reglementary rugby field lines in SVG
   - `FieldGrid.vue` - Optional 5m alignment grid overlay
-- **canvas/** - SVG drawing layer and floating text editor
-  - `DrawingLayer.vue` - SVG `<g>` layer for all annotation rendering (pencil, line, curve, shapes, text), mouse-based drawing, eraser interaction, Move Annotations drag repositioning
-  - `FloatingTextEditor.vue` - Positioned `<textarea>` for text annotation input/editing, position-synced with SVG viewBox via periodic polling
+- **canvas/** - SVG drawing layer and centered text editor modal
+  - `DrawingLayer.vue` - SVG `<g>` layer for all annotation rendering (pencil, line, curve, shapes, text), mouse-based drawing, eraser interaction, Move Annotations drag repositioning, double-click text editing
+  - `FloatingTextEditor.vue` - Centered Instagram Stories-style modal overlay (teleported to `<body>`) for text annotation input/editing with live WYSIWYG preview, inline style controls (Font Size, Color, Shadow, Border, Alignment Left/Center/Right via Lucide icons), Enter for newline / Ctrl+Enter to save / Esc to cancel keyboard shortcuts
 - **players/** - Player-related components
   - `Player.vue` - Single player circle with number, linked highlight visual
 - **ball/** - Ball component
@@ -48,7 +48,7 @@ Pinia stores for global state management:
 - **playStore** - Manages players and ball state as the canonical tactical element model (bench/field location + coordinates). Stores the `drawings[]` array for canvas annotations. Source of truth for team colors (`teamAColor`, `teamBColor`) persisted to LocalStorage.
 - **uiStore** - UI shell state for panel visibility (`isRightSidebarOpen`, `isTimelineOpen`), zoom (`zoomLevel`, constrained from 1.0x to 3.0x), pan (`panX`, `panY`) for drag navigation, and element sizing (`playerSize`).
 - **playbackStore** - "Owner of the Match State". Manages an array of keyframes (independent snapshots capturing player positions, ball position, ball linking, and drawings). Controls the active keyframe index (`currentKeyframeIndex`), provides keyframe CRUD operations (add, duplicate, insert, delete, reset), and manages playback state (`isPlaying`, `isLooping`, `playbackSpeed`, interpolation progress).
-- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text/move), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), and text config (`fontSize`, `hasShadow`, `hasBorder`).
+- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text/move), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), and text config (`fontSize`, `hasShadow`, `hasBorder`, `textAlign`).
 - **historyStore** - Undo/Redo snapshot stacks (`past[]`, `future[]`). Each snapshot captures a lightweight clone of playStore (players, ball, drawings) and playbackStore (keyframes, currentKeyframeIndex). Implements the Memento pattern with a configurable max history length (20). Uses an `isTracking` guard to prevent re-recording during undo/redo application.
 
 ### /src/utils
@@ -229,7 +229,7 @@ Canvas annotations (drawings) are stored as an array in `playStore.drawings`. Ea
 
 5. **Rendering:** `DrawingLayer.vue` renders all drawings as SVG elements inside a `<g>` layer within the field's root SVG. Shapes are rendered as `<polyline>`, `<line>`, `<rect>`, `<ellipse>`, `<polygon>`, `<path>`, and `<text>` elements. A live preview of the stroke currently being drawn is rendered in parallel.
 
-6. **Text Tool:** Single-click on the field while the `text` tool is active emits a `start-text-edit` event. `RugbyField.vue` opens `FloatingTextEditor.vue` at the clicked SVG coordinates. On confirm, a new text drawing is added to `playStore.drawings` via `addDrawing()`. Double-clicking an existing text annotation reopens the editor for editing.
+6. **Text Tool:** Selecting the Text tool in the LeftSidebar opens `FloatingTextEditor.vue` as a centered Instagram Stories-style modal overlay. The modal includes inline style controls: Font Size, Color, Shadow, Border, and a 3-button alignment toggle (`Left`, `Center`, `Right` using Lucide icons). All controls show live WYSIWYG preview. On confirm, a new text drawing is created at the center of the visible pitch viewport. Double-clicking any existing text annotation works when the `cursor`, `move`, or `text` tool is active (text elements have `pointer-events: all` in cursor mode so clicks pass through). The modal reopens in Edit Mode pre-populated with the annotation's current text, styles, and alignment. On both confirm and cancel, `activeTool` resets to `'cursor'`. Keyboard shortcuts: `Enter` inserts newline; `Ctrl+Enter`/`Cmd+Enter` confirms; `Escape` cancels. SVG rendering maps textAlign to `text-anchor` (`'left'`→`'start'`, `'center'`→`'middle'`, `'right'`→`'end'`).
 
 7. **Eraser Tool:** When the `eraser` tool is active, clicking on any rendered shape calls `playStore.removeDrawing(id)`, which removes it from the array and triggers `saveSnapshot()`.
 

@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="wrapperRef"
     class="rugby-field-wrapper"
     @mousemove="handleMouseMove"
     @mouseup="handleMouseUp"
@@ -40,18 +41,17 @@
         </g>
       </svg>
 
-      <!-- Floating text editor for in-place text input -->
+      <!-- Centered Instagram Stories-style text editor modal -->
       <FloatingTextEditor
         :visible="isTextEditorVisible"
-        :x="editingText.x"
-        :y="editingText.y"
+        :mode="editingText.mode"
         :initial-content="editingText.content"
-        :font-size="editingText.fontSize"
-        :color="editingText.color"
-        :has-shadow="editingText.hasShadow"
-        :has-border="editingText.hasBorder"
-        :svg-element="svgRef"
-        :field-element="fieldRef"
+        :drawing-id="editingText.id"
+        :initial-font-size="editingText.fontSize"
+        :initial-color="editingText.color"
+        :initial-has-shadow="editingText.hasShadow"
+        :initial-has-border="editingText.hasBorder"
+        :initial-text-align="editingText.textAlign"
         @confirm="onTextEditorConfirm"
         @cancel="onTextEditorCancel"
       />
@@ -73,12 +73,15 @@ import Ball from '@/components/ball/Ball.vue';
 import { usePlayStore } from '@/stores/playStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useHistoryStore } from '@/stores/historyStore';
+import { useDrawingStore } from '@/stores/drawingStore';
 
 const uiStore = useUiStore();
 const playStore = usePlayStore();
 const historyStore = useHistoryStore();
+const drawingStore = useDrawingStore();
 const fieldRef = ref(null);
 const svgRef = ref(null);
+const wrapperRef = ref(null);
 const cursorX = ref(null);
 const cursorY = ref(null);
 const draggedElement = ref(null);
@@ -86,10 +89,11 @@ const dragOffset = ref({ x: 0, y: 0 });
 const highlightedPlayerId = ref(null);
 
 /**
- * Reactive state for the floating text editor.
- * When visible is true, the editor will be rendered at the given SVG coordinates.
+ * Reactive state for the centered text editor modal.
+ * When visible is true, the modal will be rendered as a teleported overlay.
  * @type {{
  *   id: string|null,
+ *   mode: 'create'|'edit',
  *   x: number,
  *   y: number,
  *   content: string,
@@ -97,11 +101,13 @@ const highlightedPlayerId = ref(null);
  *   color: string,
  *   hasShadow: boolean,
  *   hasBorder: boolean,
+ *   textAlign: 'left'|'center'|'right',
  *   visible: boolean
  * }}
  */
 const editingText = reactive({
   id: null,
+  mode: 'create',
   x: 0,
   y: 0,
   content: '',
@@ -109,6 +115,7 @@ const editingText = reactive({
   color: '#FF0000',
   hasShadow: false,
   hasBorder: false,
+  textAlign: 'center',
   visible: false,
 });
 
@@ -523,72 +530,188 @@ const handleGlobalMouseUp = () => {
 };
 
 /**
- * Opens the floating text editor with the given properties.
- * Called via the 'start-text-edit' event from DrawingLayer.
- * @param {{ id: string|null, x: number, y: number, content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} payload
+ * Computes the SVG coordinates (x, y) of the center of the currently visible
+ * pitch viewport. Uses getScreenCTM().inverse() to correctly handle zoom/pan.
+ * The result is clamped to the valid pitch bounds (viewBox 1240x740).
+ * @returns {{ x: number, y: number }}
+ */
+const computeVisiblePitchCenter = () => {
+  const wrapper = wrapperRef.value;
+  const svg = svgRef.value;
+  if (!wrapper || !svg) return { x: 620, y: 370 };
+
+  const rect = wrapper.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return { x: 620, y: 370 };
+
+  const pt = new DOMPoint(centerX, centerY);
+  const svgPt = pt.matrixTransform(ctm.inverse());
+
+  return {
+    x: Math.max(0, Math.min(1240, svgPt.x)),
+    y: Math.max(0, Math.min(740, svgPt.y)),
+  };
+};
+
+/**
+ * Opens the centered text editor modal.
+ * - In create mode (payload is null): initializes with drawingStore defaults
+ *   and will place text at visible pitch center on confirm.
+ * - In edit mode (payload is a drawing): initializes with existing drawing data
+ *   and will update in-place on confirm.
+ * @param {{ id: string|null, x: number, y: number, content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean } | null} payload
  */
 const openTextEditor = (payload) => {
-  editingText.id = payload.id;
-  editingText.x = payload.x;
-  editingText.y = payload.y;
-  editingText.content = payload.content;
-  editingText.fontSize = payload.fontSize;
-  editingText.color = payload.color;
-  editingText.hasShadow = payload.hasShadow;
-  editingText.hasBorder = payload.hasBorder;
-  editingText.visible = true;
+  if (payload === null) {
+    // Create mode: use drawingStore defaults
+    editingText.id = null;
+    editingText.mode = 'create';
+    editingText.content = '';
+    editingText.fontSize = drawingStore.fontSize;
+    editingText.color = drawingStore.strokeColor;
+    editingText.hasShadow = drawingStore.hasShadow;
+    editingText.hasBorder = drawingStore.hasBorder;
+    editingText.textAlign = drawingStore.textAlign;
+    editingText.visible = true;
+  } else if (payload.id) {
+    // Edit mode: pre-populate with existing drawing data
+    editingText.id = payload.id;
+    editingText.mode = 'edit';
+    editingText.x = payload.x;
+    editingText.y = payload.y;
+    editingText.content = payload.content;
+    editingText.fontSize = payload.fontSize;
+    editingText.color = payload.color;
+    editingText.hasShadow = payload.hasShadow;
+    editingText.hasBorder = payload.hasBorder;
+    editingText.textAlign = payload.textAlign || 'center';
+    editingText.visible = true;
+  } else {
+    // Also create mode (from DrawingLayer single-click)
+    editingText.id = null;
+    editingText.mode = 'create';
+    editingText.content = '';
+    editingText.fontSize = drawingStore.fontSize;
+    editingText.color = drawingStore.strokeColor;
+    editingText.hasShadow = drawingStore.hasShadow;
+    editingText.hasBorder = drawingStore.hasBorder;
+    editingText.textAlign = drawingStore.textAlign;
+    editingText.visible = true;
+  }
 };
 
 /**
  * Handles the 'confirm' event from FloatingTextEditor.
- * Creates a new text drawing or updates an existing one,
- * saves history state, then closes the editor.
+ * In create mode: computes the visible pitch center, saves history,
+ * adds a new text drawing at that position, then auto-returns to cursor tool.
+ * In edit mode: saves history, updates the existing drawing with new
+ * text + styles, then auto-returns to cursor tool.
  * @param {{ content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} result
  */
 const onTextEditorConfirm = async (result) => {
   if (editingText.id) {
-    // Editing existing text
+    // Editing existing text — update in-place with new content & styles
     await historyStore.saveState();
     await playStore.updateDrawing(editingText.id, {
-      content: result.content,
-    });
-  } else {
-    // Creating new text
-    const id = generateId();
-    const drawing = {
-      id,
-      type: 'text',
-      x: editingText.x,
-      y: editingText.y,
       content: result.content,
       fontSize: result.fontSize,
       color: result.color,
       hasShadow: result.hasShadow,
       hasBorder: result.hasBorder,
+      textAlign: result.textAlign,
+    });
+  } else {
+    // Creating new text — place at visible pitch center
+    const center = computeVisiblePitchCenter();
+    const id = generateId();
+    const drawing = {
+      id,
+      type: 'text',
+      x: center.x,
+      y: center.y,
+      content: result.content,
+      fontSize: result.fontSize,
+      color: result.color,
+      hasShadow: result.hasShadow,
+      hasBorder: result.hasBorder,
+      textAlign: result.textAlign,
     };
     await historyStore.saveState();
     await playStore.addDrawing(drawing);
   }
   editingText.visible = false;
+  // Auto-return to cursor tool so user can drag/reposition immediately
+  drawingStore.setTool('cursor');
 };
 
 /**
  * Handles the 'cancel' event from FloatingTextEditor.
- * Simply closes the editor without saving.
+ * Closes the modal and auto-returns to cursor tool.
  */
 const onTextEditorCancel = () => {
   editingText.visible = false;
+  // Auto-return to cursor tool
+  drawingStore.setTool('cursor');
 };
 
 /**
- * @returns {string} The cursor style for the field.
+ * SVG data-URI pencil cursor with hotspot at the pencil tip (12, 24)
+ * and crosshair fallback for browsers that don't support SVG cursors.
+ * @type {string}
+ */
+const pencilCursor =
+  'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%2712%27%20height%3D%2716%27%20rx%3D%271%27%20fill%3D%27%23daa520%27%2F%3E%3Cpolygon%20points%3D%276%2C18%2012%2C24%2018%2C18%27%20fill%3D%27%23555%27%2F%3E%3C%2Fsvg%3E") 12 24, crosshair';
+
+/**
+ * SVG data-URI eraser cursor: minus (`-`) sign inside a dark badge with
+ * white border. Hotspot at center (12, 12), falls back to not-allowed.
+ * @type {string}
+ */
+const eraserCursor =
+  'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%2710%27%20fill%3D%27%231e293b%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%271.5%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2710%27%20width%3D%2710%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E") 12 12, not-allowed';
+
+/**
+ * @returns {string} The cursor style for the field, based on active tool.
+ *
+ * | Tool        | Cursor (hover / drag)            |
+ * |-------------|-----------------------------------|
+ * | cursor      | move (4-way cross arrows)         |
+ * | move        | move (4-way cross arrows)         |
+ * | pencil      | pencil SVG data-URI / crosshair   |
+ * | line/curve  | crosshair                         |
+ * | rect/circle/triangle | crosshair               |
+ * | eraser      | minus SVG data-URI / not-allowed  |
+ * | text        | default                           |
+ * | others      | default                           |
  */
 const fieldCursor = computed(() => {
-  if (uiStore.zoomLevel <= 1) {
-    return 'default';
-  }
+  const tool = drawingStore.activeTool;
 
-  return uiStore.isDragging ? 'grabbing' : 'grab';
+  switch (tool) {
+    case 'cursor':
+    case 'move':
+      return 'move';
+
+    case 'pencil':
+      return pencilCursor;
+
+    case 'line':
+    case 'curve':
+    case 'rectangle':
+    case 'circle':
+    case 'triangle':
+      return 'crosshair';
+
+    case 'eraser':
+      return eraserCursor;
+
+    case 'text':
+    default:
+      return 'default';
+  }
 });
 
 /**
@@ -609,6 +732,17 @@ watch(
       uiStore.isDragging = false;
     }
   }
+);
+
+// Watch the active tool: when 'text' is selected, immediately open the
+// centered text editor modal in create mode with drawingStore defaults.
+watch(
+  () => drawingStore.activeTool,
+  (newTool) => {
+    if (newTool === 'text' && !editingText.visible) {
+      openTextEditor(null);
+    }
+  },
 );
 
 onMounted(() => {

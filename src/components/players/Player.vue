@@ -7,6 +7,7 @@
       'is-linked': isLinked,
     }"
     :style="{
+      cursor: playerCursor,
       backgroundColor: player.color,
       width: size ? size + 'px' : '100%',
       height: size ? size + 'px' : '100%',
@@ -22,6 +23,7 @@
 <script setup>
 import { computed } from 'vue';
 import { usePlayStore } from "@/stores/playStore";
+import { useDrawingStore } from "@/stores/drawingStore";
 
 const props = defineProps({
   player: {
@@ -39,12 +41,21 @@ const props = defineProps({
 });
 
 const playStore = usePlayStore();
+const drawingStore = useDrawingStore();
 
 /**
  * Whether this player is linked to the ball.
  * @returns {boolean}
  */
 const isLinked = computed(() => playStore.ball.linkedTo === props.player.id);
+
+/**
+ * Cursor style: pointer in cursor mode (indicating interactive), grab otherwise.
+ * @returns {string}
+ */
+const playerCursor = computed(() =>
+  drawingStore.activeTool === 'cursor' ? 'pointer' : 'grab'
+);
 
 /**
  * Returns the player to the bench.
@@ -63,7 +74,6 @@ const returnToBench = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: grab;
   user-select: none;
   flex-shrink: 0;
   transition: transform 0.2s ease, filter 0.2s ease;

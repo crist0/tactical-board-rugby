@@ -58,10 +58,20 @@ const appShellStyles = computed(() => ({
  * Global keyboard shortcut handler.
  * Ctrl/Cmd+Z => undo
  * Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y => redo
+ *
+ * Shortcuts are suppressed when the user is typing in a text input or textarea
+ * (e.g., the text editor modal), so native input undo/redo works as expected.
  * @param {KeyboardEvent} event
  */
 function onGlobalKeyDown(event) {
   const isMod = event.ctrlKey || event.metaKey;
+
+  // Don't intercept Ctrl+Z / Ctrl+Y while focus is in a text input/textarea.
+  // This ensures the text editor modal and other inputs retain native undo/redo.
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) {
+    return;
+  }
 
   if (isMod && event.key === 'z' && !event.shiftKey) {
     event.preventDefault();

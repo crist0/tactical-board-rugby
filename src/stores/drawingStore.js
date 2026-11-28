@@ -20,6 +20,8 @@ export const useDrawingStore = defineStore('drawing', {
     hasShadow: false,
     /** @type {boolean} Whether the text has a border/outline */
     hasBorder: false,
+    /** @type {'left'|'center'|'right'} Text horizontal alignment */
+    textAlign: 'center',
   }),
 
   getters: {
@@ -101,6 +103,14 @@ export const useDrawingStore = defineStore('drawing', {
      */
     toggleBorder() {
       this.hasBorder = !this.hasBorder;
+    },
+
+    /**
+     * Sets the text horizontal alignment.
+     * @param {'left'|'center'|'right'} align
+     */
+    setTextAlign(align) {
+      this.textAlign = align;
     },
 
     /**

@@ -171,22 +171,55 @@ const getSvgPoint = (event) => {
 
 This correctly handles zoom/pan transforms since the matrix accounts for all CSS and SVG transforms on the field.
 
-### FloatingTextEditor Position Sync
+### Centered Text Editor Modal (Instagram Stories-Style)
 
-`FloatingTextEditor.vue` uses the same `getScreenCTM().inverse()` technique to compute its absolute pixel position relative to the `.rugby-field` container:
+`FloatingTextEditor.vue` renders as a centered modal overlay teleported to `<body>`. It is triggered by selecting the Text tool in the LeftSidebar or double-clicking an existing text annotation.
 
+#### Create Mode (Text Tool Selected)
+1. `RugbyField.vue` watches `drawingStore.activeTool` and opens the modal via `openTextEditor(null)` when `'text'` is selected.
+2. The modal initializes with defaults from `drawingStore` (`color`, `fontSize`, `hasShadow`, `hasBorder`, `textAlign`).
+3. The user types text and can adjust styles in real time — the live preview updates immediately, including alignment (`left`/`center`/`right`).
+4. On confirm, `RugbyField.vue` computes the SVG coordinates of the center of the visible pitch viewport and creates the drawing at that position.
+5. A new text drawing is added at those coordinates via `playStore.addDrawing()` with all style properties including `textAlign`.
+
+#### Edit Mode (Double-Click Existing Text)
+1. `DrawingLayer.vue` emits `start-text-edit` on double-click of `<text>` elements when `cursor`, `move`, or `text` tool is active. Text elements always have `pointer-events: all` in these modes, so double-clicks work even when the layer's `<g>` has `pointer-events: none` for cursor-mode field pan/player drag.
+2. `RugbyField.vue` opens the modal with `mode='edit'`, pre-populated with the annotation's `id`, text content, coordinates, and all existing styles including `textAlign`.
+3. On confirm, `playStore.updateDrawing()` is called with the updated text and style properties.
+4. The text keeps its original `(x, y)` position.
+
+#### Text Alignment (`textAlign`)
+- Stored in `drawingStore.textAlign` (default `'center'`) and on each text drawing object.
+- The modal renders a 3-button Lucide icon toggle: `AlignLeft`, `AlignCenter`, `AlignRight`.
+- Passed through `onConfirm` and persisted to `playStore.drawings`.
+- SVG rendering in `DrawingLayer.vue` maps to `text-anchor`: `'left'`→`'start'`, `'center'`→`'middle'`, `'right'`→`'end'`. The border stroke on `<text>` elements naturally follows the text-anchor position.
+
+#### Auto-Return to Cursor
+On both confirm and cancel, the modal closes and `drawingStore.setTool('cursor')` is called automatically.
+
+#### Keyboard & Shortcut Isolation
+- **Enter** → New line in textarea (multiline paragraphs)
+- **Ctrl+Enter** / **Cmd+Enter** → Confirm / Save
+- **Escape** → Cancel
+- The global `Ctrl+Z` / `Ctrl+Y` shortcuts in `App.vue` are suppressed when focus is inside a `<textarea>` or `<input>`.
+
+#### Visible-Viewport Center Calculation
 ```js
-const recalculatePosition = () => {
+const computeVisiblePitchCenter = () => {
+  const wrapper = wrapperRef.value; // .rugby-field-wrapper
+  const svg = svgRef.value;
+  const rect = wrapper.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
   const ctm = svg.getScreenCTM();
-  const pt = new DOMPoint(props.x, props.y);
-  const svgPt = pt.matrixTransform(ctm);
-  const fieldRect = field.getBoundingClientRect();
-  pixelX = svgPt.x - fieldRect.left;
-  pixelY = svgPt.y - fieldRect.top;
+  const pt = new DOMPoint(centerX, centerY);
+  const svgPt = pt.matrixTransform(ctm.inverse());
+  return {
+    x: Math.max(0, Math.min(1240, svgPt.x)),
+    y: Math.max(0, Math.min(740, svgPt.y)),
+  };
 };
 ```
-
-Because zoom/pan changes are not reflected in Vue reactive properties after they happen, the editor recalculates position on a **50ms polling interval** (`setInterval` in `onMounted`) rather than relying on property watchers. This ensures the textarea stays visually aligned with its SVG coordinate during zoom/pan operations.
 
 ### DrawingLayer Pointer-Event Toggle
 

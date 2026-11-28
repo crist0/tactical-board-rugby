@@ -12,6 +12,7 @@
       Invisible hit-area rect that covers the entire SVG viewBox (1240x740).
       Without it, an empty <g> cannot receive mousedown events because it has no
       intrinsic clickable area. This rect makes the entire field clickable for drawing.
+      Disabled in cursor/text mode so clicks pass through to RugbyField's pan handler.
     -->
     <rect
       x="0"
@@ -19,7 +20,7 @@
       width="1240"
       height="740"
       fill="transparent"
-      pointer-events="all"
+      :pointer-events="hitRectPointerEvents"
     />
 
     <!-- Text shadow filter definition -->
@@ -161,6 +162,7 @@
         v-if="d.type === 'text'"
         :font-size="d.fontSize"
         :fill="d.color"
+        :text-anchor="svgTextAnchor(d.textAlign)"
         font-family="sans-serif"
         :class="shapeHoverClass"
         :style="[textHoverStyles, getTextStyles(d)]"
@@ -178,12 +180,12 @@
             v-if="idx === 0"
             :x="d.x"
             :y="d.y"
-          >{{ line }}</tspan>
+          >{{ line || '\u00A0' }}</tspan>
           <tspan
             v-else
             :x="d.x"
             dy="1.2em"
-          >{{ line }}</tspan>
+          >{{ line || '\u00A0' }}</tspan>
         </template>
       </text>
     </template>
@@ -373,6 +375,17 @@ const getTextStyles = (d) => {
 };
 
 /**
+ * Converts the internal textAlign value to the SVG text-anchor attribute.
+ * @param {'left'|'center'|'right'|undefined} align
+ * @returns {'start'|'middle'|'end'}
+ */
+const svgTextAnchor = (align) => {
+  if (align === 'left') return 'start';
+  if (align === 'right') return 'end';
+  return 'middle'; // default: center
+};
+
+/**
  * Converts a mouse event's clientX/clientY into SVG viewBox coordinates
  * by using the SVG's ScreenCTM matrix. This correctly handles zoom/pan
  * since the <g> lives inside the pannable/zoomable SVG.
@@ -483,6 +496,17 @@ const shapeHoverStyles = computed(() => {
 });
 
 /**
+ * Hit-area rect pointer-events: 'none' in cursor and text mode so clicks
+ * pass through to RugbyField.vue for panning/player drag. 'all' otherwise
+ * so drawing tools can capture mousedown on empty grass.
+ */
+const hitRectPointerEvents = computed(() => {
+  const tool = drawingStore.activeTool;
+  if (tool === 'cursor' || tool === 'text') return 'none';
+  return 'all';
+});
+
+/**
  * Pointer events on shapes: when eraser or move is active, make the stroke
  * itself clickable even if the stroke is transparent or very thin.
  */
@@ -491,7 +515,7 @@ const shapePointerEvents = computed(() => {
 });
 
 /**
- * Inline styles applied to text elements when eraser or move is active.
+ * Inline styles applied to text elements when eraser, move, or cursor is active.
  */
 const textHoverStyles = computed(() => {
   if (isEraser.value) return { cursor: 'crosshair' };
@@ -499,15 +523,21 @@ const textHoverStyles = computed(() => {
     if (moveDragging.value) return { cursor: 'grabbing' };
     return { cursor: 'grab' };
   }
+  if (drawingStore.activeTool === 'cursor') return { cursor: 'pointer' };
   return {};
 });
 
 /**
- * Pointer events on text elements: when eraser or move is active, make text
- * clickable.
+ * Pointer events on text elements: always all when cursor, text, move, or eraser
+ * is active so double-click editing and hover effects work. 'none' during
+ * drawing operations (pencil, line, shapes) so clicks pass through.
  */
 const textPointerEvents = computed(() => {
-  return (isEraser.value || isMoveTool.value) ? 'all' : 'none';
+  const tool = drawingStore.activeTool;
+  if (tool === 'cursor' || tool === 'text' || isEraser.value || isMoveTool.value) {
+    return 'all';
+  }
+  return 'none';
 });
 
 // --- Shape click handler (Eraser) ---
@@ -613,8 +643,8 @@ const drawingTools = ['pencil', 'line', 'rectangle', 'circle', 'triangle', 'curv
  * @param {{ id: string, x: number, y: number, content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} d - The text drawing object.
  */
 const onTextDoubleClick = (d) => {
-  // Allow editing only when cursor or text tool is active
-  if (drawingStore.activeTool !== 'cursor' && drawingStore.activeTool !== 'text') return;
+  // Allow editing when cursor, move, or text tool is active
+  if (drawingStore.activeTool !== 'cursor' && drawingStore.activeTool !== 'move' && drawingStore.activeTool !== 'text') return;
   emit('start-text-edit', {
     id: d.id,
     x: d.x,
@@ -624,6 +654,7 @@ const onTextDoubleClick = (d) => {
     color: d.color || drawingStore.strokeColor,
     hasShadow: d.hasShadow ?? drawingStore.hasShadow,
     hasBorder: d.hasBorder ?? drawingStore.hasBorder,
+    textAlign: d.textAlign || 'center',
   });
 };
 
