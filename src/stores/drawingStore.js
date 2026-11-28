@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 
 export const useDrawingStore = defineStore('drawing', {
   state: () => ({
-    /** @type {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'} */
+    /** @type {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'} */
     activeTool: 'cursor',
     /** @type {string} Hex color for the stroke */
     strokeColor: '#FF0000',
@@ -12,6 +12,14 @@ export const useDrawingStore = defineStore('drawing', {
     strokeOpacity: 1.0,
     /** @type {boolean} Whether to draw an arrowhead (pencil, line, curve only) */
     withArrowhead: false,
+    /** @type {'solid'|'dashed'|'dotted'} Line style for shapes and strokes */
+    strokeStyle: 'solid',
+    /** @type {number} Font size for the text tool (8–72) */
+    fontSize: 20,
+    /** @type {boolean} Whether the text has a shadow effect */
+    hasShadow: false,
+    /** @type {boolean} Whether the text has a border/outline */
+    hasBorder: false,
   }),
 
   getters: {
@@ -66,6 +74,36 @@ export const useDrawingStore = defineStore('drawing', {
     },
 
     /**
+     * Sets the stroke style (solid, dashed, or dotted).
+     * @param {'solid'|'dashed'|'dotted'} style
+     */
+    setStrokeStyle(style) {
+      this.strokeStyle = style;
+    },
+
+    /**
+     * Sets the font size for the text tool.
+     * @param {number} size - Must be between 8 and 72.
+     */
+    setFontSize(size) {
+      this.fontSize = Math.max(8, Math.min(72, size));
+    },
+
+    /**
+     * Toggles the shadow effect for the text tool.
+     */
+    toggleShadow() {
+      this.hasShadow = !this.hasShadow;
+    },
+
+    /**
+     * Toggles the border/outline for the text tool.
+     */
+    toggleBorder() {
+      this.hasBorder = !this.hasBorder;
+    },
+
+    /**
      * Clears all drawings from the playStore.
      * Uses lazy import to avoid circular dependency at module evaluation time.
      * @returns {Promise<void>}
@@ -73,7 +111,7 @@ export const useDrawingStore = defineStore('drawing', {
     async clearDrawings() {
       const { usePlayStore } = await import('@/stores/playStore');
       const playStore = usePlayStore();
-      playStore.clearDrawings();
+      await playStore.clearDrawings();
     },
   },
 });

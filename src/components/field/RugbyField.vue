@@ -23,22 +23,38 @@
         <FieldLines />
         <FieldGrid />
         <g id="field-elements">
-            <DrawingLayer />
-            <foreignObject
-              v-for="item in sortedElements"
-              :key="item.id"
-              :width="item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits"
-              :height="item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits"
-              :x="item.x - (item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits) / 2"
-              :y="item.y - (item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits) / 2"
-            >
-              <div class="field-element-wrapper" @mousedown.stop.prevent="startElementDrag($event, item, item.type)">
-                <Player v-if="item.type === 'player'" :player="item" :is-highlighted="item.id === highlightedPlayerId" :size="playerSizeInUnits.width" />
-                <Ball v-else :ball="item" :width="ballSizeInUnits.width" :height="ballSizeInUnits.height" />
-              </div>
-            </foreignObject>
+          <DrawingLayer @start-text-edit="openTextEditor" />
+          <foreignObject
+            v-for="item in sortedElements"
+            :key="item.id"
+            :width="item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits"
+            :height="item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits"
+            :x="item.x - (item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits) / 2"
+            :y="item.y - (item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits) / 2"
+          >
+            <div class="field-element-wrapper" @mousedown.stop.prevent="startElementDrag($event, item, item.type)">
+              <Player v-if="item.type === 'player'" :player="item" :is-highlighted="item.id === highlightedPlayerId" :size="playerSizeInUnits.width" />
+              <Ball v-else :ball="item" :width="ballSizeInUnits.width" :height="ballSizeInUnits.height" />
+            </div>
+          </foreignObject>
         </g>
       </svg>
+
+      <!-- Floating text editor for in-place text input -->
+      <FloatingTextEditor
+        :visible="isTextEditorVisible"
+        :x="editingText.x"
+        :y="editingText.y"
+        :initial-content="editingText.content"
+        :font-size="editingText.fontSize"
+        :color="editingText.color"
+        :has-shadow="editingText.hasShadow"
+        :has-border="editingText.hasBorder"
+        :svg-element="svgRef"
+        :field-element="fieldRef"
+        @confirm="onTextEditorConfirm"
+        @cancel="onTextEditorCancel"
+      />
     </div>
     <div v-if="cursorX !== null && cursorY !== null" class="cursor-coordinates">
       X: {{ cursorX }}m | Y: {{ cursorY }}m
@@ -47,17 +63,20 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import FieldLines from '@/components/field/FieldLines.vue';
 import FieldGrid from '@/components/field/FieldGrid.vue';
 import DrawingLayer from '@/components/canvas/DrawingLayer.vue';
+import FloatingTextEditor from '@/components/canvas/FloatingTextEditor.vue';
 import Player from '@/components/players/Player.vue';
 import Ball from '@/components/ball/Ball.vue';
 import { usePlayStore } from '@/stores/playStore';
 import { useUiStore } from '@/stores/uiStore';
+import { useHistoryStore } from '@/stores/historyStore';
 
 const uiStore = useUiStore();
 const playStore = usePlayStore();
+const historyStore = useHistoryStore();
 const fieldRef = ref(null);
 const svgRef = ref(null);
 const cursorX = ref(null);
@@ -65,6 +84,45 @@ const cursorY = ref(null);
 const draggedElement = ref(null);
 const dragOffset = ref({ x: 0, y: 0 });
 const highlightedPlayerId = ref(null);
+
+/**
+ * Reactive state for the floating text editor.
+ * When visible is true, the editor will be rendered at the given SVG coordinates.
+ * @type {{
+ *   id: string|null,
+ *   x: number,
+ *   y: number,
+ *   content: string,
+ *   fontSize: number,
+ *   color: string,
+ *   hasShadow: boolean,
+ *   hasBorder: boolean,
+ *   visible: boolean
+ * }}
+ */
+const editingText = reactive({
+  id: null,
+  x: 0,
+  y: 0,
+  content: '',
+  fontSize: 20,
+  color: '#FF0000',
+  hasShadow: false,
+  hasBorder: false,
+  visible: false,
+});
+
+/**
+ * Returns true when the floating text editor should be visible.
+ * @returns {boolean}
+ */
+const isTextEditorVisible = computed(() => editingText.visible);
+
+/**
+ * Generates a simple unique ID for each drawing.
+ * @returns {string}
+ */
+const generateId = () => `drawing_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
 /**
  * @returns {number} The base element size in SVG units (applies to players).
@@ -462,6 +520,64 @@ const handleGlobalMouseUp = () => {
   }
   highlightedPlayerId.value = null;
   draggedElement.value = null;
+};
+
+/**
+ * Opens the floating text editor with the given properties.
+ * Called via the 'start-text-edit' event from DrawingLayer.
+ * @param {{ id: string|null, x: number, y: number, content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} payload
+ */
+const openTextEditor = (payload) => {
+  editingText.id = payload.id;
+  editingText.x = payload.x;
+  editingText.y = payload.y;
+  editingText.content = payload.content;
+  editingText.fontSize = payload.fontSize;
+  editingText.color = payload.color;
+  editingText.hasShadow = payload.hasShadow;
+  editingText.hasBorder = payload.hasBorder;
+  editingText.visible = true;
+};
+
+/**
+ * Handles the 'confirm' event from FloatingTextEditor.
+ * Creates a new text drawing or updates an existing one,
+ * saves history state, then closes the editor.
+ * @param {{ content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} result
+ */
+const onTextEditorConfirm = async (result) => {
+  if (editingText.id) {
+    // Editing existing text
+    await historyStore.saveState();
+    await playStore.updateDrawing(editingText.id, {
+      content: result.content,
+    });
+  } else {
+    // Creating new text
+    const id = generateId();
+    const drawing = {
+      id,
+      type: 'text',
+      x: editingText.x,
+      y: editingText.y,
+      content: result.content,
+      fontSize: result.fontSize,
+      color: result.color,
+      hasShadow: result.hasShadow,
+      hasBorder: result.hasBorder,
+    };
+    await historyStore.saveState();
+    await playStore.addDrawing(drawing);
+  }
+  editingText.visible = false;
+};
+
+/**
+ * Handles the 'cancel' event from FloatingTextEditor.
+ * Simply closes the editor without saving.
+ */
+const onTextEditorCancel = () => {
+  editingText.visible = false;
 };
 
 /**

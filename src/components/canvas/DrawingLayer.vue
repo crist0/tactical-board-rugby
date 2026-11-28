@@ -22,8 +22,11 @@
       pointer-events="all"
     />
 
-    <!-- Arrowhead marker definitions -->
+    <!-- Text shadow filter definition -->
     <defs>
+      <filter id="text-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,0.5)" />
+      </filter>
       <marker
         v-for="d in arrowheadDrawings"
         :key="`arrow-${d.id}`"
@@ -51,6 +54,7 @@
         fill="none"
         stroke-linecap="round"
         stroke-linejoin="round"
+        :stroke-dasharray="getDashArray(d.strokeStyle)"
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
         :class="eraserHoverClass"
         :style="eraserShapeStyles"
@@ -68,6 +72,7 @@
         :stroke-width="d.width"
         :opacity="d.opacity"
         stroke-linecap="round"
+        :stroke-dasharray="getDashArray(d.strokeStyle)"
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
         :class="eraserHoverClass"
         :style="eraserShapeStyles"
@@ -87,6 +92,7 @@
         fill="transparent"
         stroke-linecap="round"
         stroke-linejoin="round"
+        :stroke-dasharray="getDashArray(d.strokeStyle)"
         :class="eraserHoverClass"
         :style="eraserShapeStyles"
         :pointer-events="eraserPointerEvents"
@@ -105,6 +111,7 @@
         fill="transparent"
         stroke-linecap="round"
         stroke-linejoin="round"
+        :stroke-dasharray="getDashArray(d.strokeStyle)"
         :class="eraserHoverClass"
         :style="eraserShapeStyles"
         :pointer-events="eraserPointerEvents"
@@ -120,6 +127,7 @@
         fill="transparent"
         stroke-linecap="round"
         stroke-linejoin="round"
+        :stroke-dasharray="getDashArray(d.strokeStyle)"
         :class="eraserHoverClass"
         :style="eraserShapeStyles"
         :pointer-events="eraserPointerEvents"
@@ -135,12 +143,42 @@
         fill="transparent"
         stroke-linecap="round"
         stroke-linejoin="round"
+        :stroke-dasharray="getDashArray(d.strokeStyle)"
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
         :class="eraserHoverClass"
         :style="eraserShapeStyles"
         :pointer-events="eraserPointerEvents"
         @click.stop="onShapeClick(d.id)"
       />
+      <!-- Text annotation (multi-line support via <tspan>) -->
+      <text
+        v-if="d.type === 'text'"
+        :font-size="d.fontSize"
+        :fill="d.color"
+        font-family="sans-serif"
+        :class="eraserHoverClass"
+        :style="[eraserTextStyles, getTextStyles(d)]"
+        :paint-order="d.hasBorder ? 'stroke fill' : undefined"
+        :stroke="d.hasBorder ? (d.color === '#ffffff' ? '#000000' : '#ffffff') : undefined"
+        :stroke-width="d.hasBorder ? 2 : undefined"
+        :filter="d.hasShadow ? 'url(#text-shadow)' : undefined"
+        :pointer-events="isEraser ? 'all' : 'none'"
+        @click.stop="onShapeClick(d.id)"
+        @dblclick.stop="onTextDoubleClick(d)"
+      >
+        <template v-for="(line, idx) in d.content.split('\n')" :key="idx">
+          <tspan
+            v-if="idx === 0"
+            :x="d.x"
+            :y="d.y"
+          >{{ line }}</tspan>
+          <tspan
+            v-else
+            :x="d.x"
+            dy="1.2em"
+          >{{ line }}</tspan>
+        </template>
+      </text>
     </template>
 
     <!-- Live preview of the stroke currently being drawn -->
@@ -154,6 +192,7 @@
       fill="none"
       stroke-linecap="round"
       stroke-linejoin="round"
+      :stroke-dasharray="getDashArray(currentDrawing.strokeStyle)"
     />
     <!-- Line preview -->
     <line
@@ -166,6 +205,7 @@
       :stroke-width="currentDrawing.width"
       :opacity="currentDrawing.opacity"
       stroke-linecap="round"
+      :stroke-dasharray="getDashArray(currentDrawing.strokeStyle)"
     />
     <!-- Rectangle preview -->
     <rect
@@ -180,6 +220,7 @@
       fill="transparent"
       stroke-linecap="round"
       stroke-linejoin="round"
+      :stroke-dasharray="getDashArray(currentDrawing.strokeStyle)"
     />
     <!-- Circle preview -->
     <ellipse
@@ -194,6 +235,7 @@
       fill="transparent"
       stroke-linecap="round"
       stroke-linejoin="round"
+      :stroke-dasharray="getDashArray(currentDrawing.strokeStyle)"
     />
     <!-- Triangle preview -->
     <polygon
@@ -205,6 +247,7 @@
       fill="transparent"
       stroke-linecap="round"
       stroke-linejoin="round"
+      :stroke-dasharray="getDashArray(currentDrawing.strokeStyle)"
     />
 
     <!-- Curve 3-click previews -->
@@ -219,7 +262,7 @@
       :stroke-width="drawingStore.strokeWidth"
       :opacity="drawingStore.strokeOpacity"
       stroke-linecap="round"
-      :stroke-dasharray="'6,4'"
+      :stroke-dasharray="getDashArray(drawingStore.strokeStyle)"
     />
     <!-- Step 2→3: quadratic bezier preview -->
     <path
@@ -231,7 +274,7 @@
       fill="transparent"
       stroke-linecap="round"
       stroke-linejoin="round"
-      :stroke-dasharray="'6,4'"
+      :stroke-dasharray="getDashArray(drawingStore.strokeStyle)"
     />
   </g>
 </template>
@@ -249,6 +292,8 @@ const historyStore = useHistoryStore();
 const svgGroupRef = ref(null);
 const isDrawing = ref(false);
 const currentDrawing = ref(null);
+
+const emit = defineEmits(['start-text-edit']);
 
 // --- Curve 3-click state machine ---
 const curveStep = ref(0);        // 0=idle, 1=start-set, 2=end-set
@@ -283,11 +328,33 @@ watch(
 // --- Helpers ---
 
 /**
+ * Returns the appropriate SVG stroke-dasharray value for the given line style.
+ * @param {'solid'|'dashed'|'dotted'} strokeStyle
+ * @returns {string}
+ */
+const getDashArray = (strokeStyle) => {
+  if (strokeStyle === 'dashed') return '12,12';
+  if (strokeStyle === 'dotted') return '2,10';
+  return '0'; // solid
+};
+
+/**
  * Generates a simple unique ID for each drawing.
  * Uses Date.now() combined with a random suffix for basic uniqueness.
  * @returns {string}
  */
 const generateId = () => `drawing_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+/**
+ * Returns inline styles for text drawings: normal cursor or eraser cursor,
+ * and any text-specific styling.
+ * @param {{ type: string }} d - A drawing object
+ * @returns {object}
+ */
+const getTextStyles = (d) => {
+  if (d.type !== 'text') return {};
+  return {};
+};
 
 /**
  * Converts a mouse event's clientX/clientY into SVG viewBox coordinates
@@ -381,6 +448,18 @@ const eraserPointerEvents = computed(() => {
   return isEraser.value ? 'visibleStroke' : 'none';
 });
 
+/**
+ * Inline styles applied to text elements when eraser is active.
+ * Uses cursor crosshair for consistency. The pointer-events 'all'
+ * is set directly on the <text> element via the template.
+ */
+const eraserTextStyles = computed(() => {
+  if (isEraser.value) {
+    return { cursor: 'crosshair' };
+  }
+  return {};
+});
+
 // --- Shape click handler (Eraser) ---
 
 /**
@@ -405,15 +484,54 @@ const onShapeClick = async (id) => {
 const drawingTools = ['pencil', 'line', 'rectangle', 'circle', 'triangle', 'curve'];
 
 /**
+ * Handles double-click on a text annotation, emitting start-text-edit
+ * so the parent can open the floating editor with the existing text.
+ * @param {{ id: string, x: number, y: number, content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} d - The text drawing object.
+ */
+const onTextDoubleClick = (d) => {
+  // Allow editing only when cursor or text tool is active
+  if (drawingStore.activeTool !== 'cursor' && drawingStore.activeTool !== 'text') return;
+  emit('start-text-edit', {
+    id: d.id,
+    x: d.x,
+    y: d.y,
+    content: d.content || '',
+    fontSize: d.fontSize || drawingStore.fontSize,
+    color: d.color || drawingStore.strokeColor,
+    hasShadow: d.hasShadow ?? drawingStore.hasShadow,
+    hasBorder: d.hasBorder ?? drawingStore.hasBorder,
+  });
+};
+
+/**
  * Handles mousedown on the SVG layer.
  * For pencil/line/shape tools: saves history state, creates a new drawing object.
  * For curve: manages the 3-click state machine.
+ * For text: single-click emits an event so the parent can open the floating editor.
  */
 const onMouseDown = async (event) => {
   const tool = drawingStore.activeTool;
-  if (!drawingTools.includes(tool)) return;
   // Only respond to left mouse button
   if (event.button !== 0) return;
+
+  // --- Text tool: single-click to open the floating editor ---
+  if (tool === 'text') {
+    event.stopPropagation();
+    const pt = getSvgPoint(event);
+    emit('start-text-edit', {
+      id: null,
+      x: pt.x,
+      y: pt.y,
+      content: '',
+      fontSize: drawingStore.fontSize,
+      color: drawingStore.strokeColor,
+      hasShadow: drawingStore.hasShadow,
+      hasBorder: drawingStore.hasBorder,
+    });
+    return;
+  }
+
+  if (!drawingTools.includes(tool)) return;
 
   // Stop propagation so the SVG's pan handler (handleMouseDown in RugbyField.vue)
   // does not start dragging the view while drawing
@@ -448,6 +566,7 @@ const onMouseDown = async (event) => {
         color: drawingStore.strokeColor,
         width: drawingStore.strokeWidth,
         opacity: drawingStore.strokeOpacity,
+        strokeStyle: drawingStore.strokeStyle,
         withArrowhead: drawingStore.withArrowhead,
         startX: curveStartX.value,
         startY: curveStartY.value,
@@ -476,6 +595,7 @@ const onMouseDown = async (event) => {
       color: drawingStore.strokeColor,
       width: drawingStore.strokeWidth,
       opacity: drawingStore.strokeOpacity,
+      strokeStyle: drawingStore.strokeStyle,
       withArrowhead: drawingStore.withArrowhead,
       points: [{ x: pt.x, y: pt.y }],
     };
@@ -488,6 +608,7 @@ const onMouseDown = async (event) => {
       color: drawingStore.strokeColor,
       width: drawingStore.strokeWidth,
       opacity: drawingStore.strokeOpacity,
+      strokeStyle: drawingStore.strokeStyle,
       withArrowhead: drawingStore.withArrowhead,
       startX: pt.x,
       startY: pt.y,
@@ -503,6 +624,7 @@ const onMouseDown = async (event) => {
       color: drawingStore.strokeColor,
       width: drawingStore.strokeWidth,
       opacity: drawingStore.strokeOpacity,
+      strokeStyle: drawingStore.strokeStyle,
       startX: pt.x,
       startY: pt.y,
       endX: pt.x,

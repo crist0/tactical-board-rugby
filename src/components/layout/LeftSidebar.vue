@@ -96,6 +96,20 @@
         />
       </div>
 
+      <div class="option-row">
+        <label class="control-label" for="stroke-style">Line Style</label>
+        <select
+          id="stroke-style"
+          class="select-input"
+          :value="drawingStore.strokeStyle"
+          @change="drawingStore.setStrokeStyle($event.target.value)"
+        >
+          <option value="solid">Solid</option>
+          <option value="dashed">Dashed</option>
+          <option value="dotted">Dotted</option>
+        </select>
+      </div>
+
       <div v-if="drawingStore.canUseArrowhead" class="option-row option-row--checkbox">
         <label class="control-label" for="with-arrowhead">Arrowhead</label>
         <input
@@ -105,6 +119,55 @@
           :checked="drawingStore.withArrowhead"
           @change="drawingStore.toggleArrowhead()"
         />
+      </div>
+
+      <!-- === Text Tool Options === -->
+      <div v-if="drawingStore.activeTool === 'text'" class="text-options-section">
+        <div class="section-title-sm">Text</div>
+
+        <div class="option-row">
+          <label class="control-label" for="font-size">
+            Font Size: {{ drawingStore.fontSize }}
+          </label>
+          <input
+            id="font-size"
+            class="range-slider"
+            type="range"
+            min="8"
+            max="72"
+            step="1"
+            :value="drawingStore.fontSize"
+            @input="drawingStore.setFontSize(Number($event.target.value))"
+          />
+        </div>
+
+        <div class="option-row option-row--checkbox">
+          <label class="control-label">Shadow</label>
+          <button
+            class="tool-button toggle-button"
+            :class="{ 'tool-button--active': drawingStore.hasShadow }"
+            type="button"
+            aria-label="Toggle text shadow"
+            title="Toggle text shadow"
+            @click="drawingStore.toggleShadow()"
+          >
+            <BoxSelect :size="16" />
+          </button>
+        </div>
+
+        <div class="option-row option-row--checkbox">
+          <label class="control-label">Border</label>
+          <button
+            class="tool-button toggle-button"
+            :class="{ 'tool-button--active': drawingStore.hasBorder }"
+            type="button"
+            aria-label="Toggle text border"
+            title="Toggle text border"
+            @click="drawingStore.toggleBorder()"
+          >
+            <Square :size="16" />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -136,6 +199,8 @@ import {
   Circle,
   Triangle,
   Eraser,
+  Type,
+  BoxSelect,
   Trash2,
 } from 'lucide-vue-next';
 import ZoomControls from '@/components/controls/ZoomControls.vue';
@@ -159,6 +224,7 @@ const tools = [
   { id: 'circle', label: 'Circle', icon: Circle },
   { id: 'triangle', label: 'Triangle', icon: Triangle },
   { id: 'eraser', label: 'Eraser', icon: Eraser },
+  { id: 'text', label: 'Text', icon: Type },
 ];
 
 /**
@@ -197,6 +263,15 @@ const handleSizeInput = (event) => {
   border: none;
   border-top: 1px solid #334155;
   margin: 4px 0;
+}
+
+/* ---- Small section title ---- */
+.section-title-sm {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
 }
 
 /* ---- Generic control label ---- */
@@ -348,6 +423,23 @@ const handleSizeInput = (event) => {
     border-color: #ef4444;
     color: #fecaca;
   }
+}
+
+/* ---- Toggle button (compact for shadow/border) ---- */
+.toggle-button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+/* ---- Text options section ---- */
+.text-options-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid #334155;
+  margin-top: 4px;
 }
 
 /* ---- Zoom controls slot ---- */

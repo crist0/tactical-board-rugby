@@ -329,32 +329,48 @@ export const usePlayStore = defineStore('play', {
      * Adds a new drawing to the drawings array.
      * @param {{id: string, type: string, color: string, width: number, opacity: number, points?: Array<{x: number, y: number}>, startX?: number, startY?: number, endX?: number, endY?: number}} drawing - The drawing object to add.
      */
-    addDrawing(drawing) {
+    async addDrawing(drawing) {
       this.drawings.push(drawing);
+
+      // Auto-save: persist drawings into the active keyframe
+      const playbackStore = await this._getPlaybackStore();
+      await playbackStore.saveSnapshot();
     },
     /**
      * Updates specific properties of a drawing by ID.
      * @param {string} id - The ID of the drawing to update.
      * @param {object} updates - An object with the properties to merge into the drawing.
      */
-    updateDrawing(id, updates) {
+    async updateDrawing(id, updates) {
       const drawing = this.drawings.find((d) => d.id === id);
       if (drawing) {
         Object.assign(drawing, updates);
       }
+
+      // Auto-save: persist drawings into the active keyframe
+      const playbackStore = await this._getPlaybackStore();
+      await playbackStore.saveSnapshot();
     },
     /**
      * Removes a drawing from the array by ID.
      * @param {string} id - The ID of the drawing to remove.
      */
-    removeDrawing(id) {
+    async removeDrawing(id) {
       this.drawings = this.drawings.filter((d) => d.id !== id);
+
+      // Auto-save: persist drawings into the active keyframe
+      const playbackStore = await this._getPlaybackStore();
+      await playbackStore.saveSnapshot();
     },
     /**
      * Clears all drawings from the array.
      */
-    clearDrawings() {
+    async clearDrawings() {
       this.drawings = [];
+
+      // Auto-save: persist drawings into the active keyframe
+      const playbackStore = await this._getPlaybackStore();
+      await playbackStore.saveSnapshot();
     },
 
     async resetBoard() {
