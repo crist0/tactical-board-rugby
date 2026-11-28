@@ -28,7 +28,7 @@ Organized by feature/module:
   - `FieldLines.vue` - Reglementary rugby field lines in SVG
   - `FieldGrid.vue` - Optional 5m alignment grid overlay
 - **canvas/** - SVG drawing layer and floating text editor
-  - `DrawingLayer.vue` - SVG `<g>` layer for all annotation rendering (pencil, line, curve, shapes, text), mouse-based drawing, eraser interaction
+  - `DrawingLayer.vue` - SVG `<g>` layer for all annotation rendering (pencil, line, curve, shapes, text), mouse-based drawing, eraser interaction, Move Annotations drag repositioning
   - `FloatingTextEditor.vue` - Positioned `<textarea>` for text annotation input/editing, position-synced with SVG viewBox via periodic polling
 - **players/** - Player-related components
   - `Player.vue` - Single player circle with number, linked highlight visual
@@ -48,7 +48,7 @@ Pinia stores for global state management:
 - **playStore** - Manages players and ball state as the canonical tactical element model (bench/field location + coordinates). Stores the `drawings[]` array for canvas annotations. Source of truth for team colors (`teamAColor`, `teamBColor`) persisted to LocalStorage.
 - **uiStore** - UI shell state for panel visibility (`isRightSidebarOpen`, `isTimelineOpen`), zoom (`zoomLevel`, constrained from 1.0x to 3.0x), pan (`panX`, `panY`) for drag navigation, and element sizing (`playerSize`).
 - **playbackStore** - "Owner of the Match State". Manages an array of keyframes (independent snapshots capturing player positions, ball position, ball linking, and drawings). Controls the active keyframe index (`currentKeyframeIndex`), provides keyframe CRUD operations (add, duplicate, insert, delete, reset), and manages playback state (`isPlaying`, `isLooping`, `playbackSpeed`, interpolation progress).
-- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), and text config (`fontSize`, `hasShadow`, `hasBorder`).
+- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text/move), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), and text config (`fontSize`, `hasShadow`, `hasBorder`).
 - **historyStore** - Undo/Redo snapshot stacks (`past[]`, `future[]`). Each snapshot captures a lightweight clone of playStore (players, ball, drawings) and playbackStore (keyframes, currentKeyframeIndex). Implements the Memento pattern with a configurable max history length (20). Uses an `isTracking` guard to prevent re-recording during undo/redo application.
 
 ### /src/utils
@@ -232,6 +232,8 @@ Canvas annotations (drawings) are stored as an array in `playStore.drawings`. Ea
 6. **Text Tool:** Single-click on the field while the `text` tool is active emits a `start-text-edit` event. `RugbyField.vue` opens `FloatingTextEditor.vue` at the clicked SVG coordinates. On confirm, a new text drawing is added to `playStore.drawings` via `addDrawing()`. Double-clicking an existing text annotation reopens the editor for editing.
 
 7. **Eraser Tool:** When the `eraser` tool is active, clicking on any rendered shape calls `playStore.removeDrawing(id)`, which removes it from the array and triggers `saveSnapshot()`.
+
+8. **Move Annotations Tool (Task 8.13):** The dedicated `move` tool repositions existing annotations without deleting or editing their style. Hovering any annotation applies the same hover-highlight mechanism as the eraser (`.move-target` class, blue stroke highlight) and switches the cursor to `grab` (`grabbing` during the drag). `mousedown` on an annotation invokes `onShapeMouseDown()`, which calls `e.stopPropagation()` so `RugbyField.vue` never starts a field pan or player drag, and records the starting SVG point via `getSvgPoint()` (`getScreenCTM().inverse()`). A window-level `mousemove` listener (`handleWindowMouseMove`) then computes the SVG-space delta (`dx`, `dy`) from the previous point using the root SVG's `getScreenCTM().inverse()` — so the drag stays accurate at any zoom/pan level and keeps tracking even when the pointer crosses a player/ball `foreignObject` (a sibling painted above the drawing layer) or briefly leaves the `<g>` — and translates the drawing's coordinates according to its schema: `x`/`y` for text, `startX`/`startY`/`endX`/`endY` for line/rectangle/circle/triangle, plus `controlX`/`controlY` for curves, and every `{x, y}` entry in `points[]` for pencil strokes. Translation goes through `playStore.updateDrawing()`, so the active keyframe is auto-saved via `saveSnapshot()` on every frame. Exactly **one** Undo/Redo snapshot is captured on the first actual movement (before mutating the drawing), and releasing the mouse (handled on `window`) simply ends the drag — no extra history entries are recorded on `mouseup`.
 
 ### Undo/Redo Architecture (Phase 6)
 

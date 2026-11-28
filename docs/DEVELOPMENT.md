@@ -146,6 +146,7 @@ Snapshots are captured via `JSON.parse(JSON.stringify())` to guarantee independe
 - `returnToBench()`, `moveItemToField()`, `resetBoard()`
 - All keyframe CRUD (`addKeyframe`, `duplicateKeyframeToEnd`, `insertKeyframeAfter`, `deleteKeyframe`)
 - All drawing mutations (shape/draw/erase/text confirm) in `DrawingLayer.vue` and `RugbyField.vue`
+- Move Annotations drag (`DrawingLayer.vue`) — exactly **one** snapshot is captured on the first actual movement of the drag, before mutating the drawing. No snapshot is recorded on `mouseup`.
 - Keyframe reorder (`handleDropEvent` in `AppFooter.vue`)
 
 ### applySnapshot Strategy
@@ -190,6 +191,24 @@ Because zoom/pan changes are not reflected in Vue reactive properties after they
 ### DrawingLayer Pointer-Event Toggle
 
 When `drawingStore.activeTool === 'cursor'`, the entire `DrawingLayer` `<g>` sets `pointerEvents: 'none'` so that mouse events pass through to player/ball `foreignObject` elements for drag operations. When any drawing tool is active, pointer-events revert to `'auto'` so the layer can capture mouse events for drawing.
+
+With the `eraser` or `move` tool active, rendered shapes receive `pointer-events: visibleStroke` (and text receives `pointer-events: all`) so that thin or transparent annotations remain hoverable/clickable. Both tools share the same hover-highlight mechanism: `.eraser-target` (red) for deletion and `.move-target` (blue) for repositioning.
+
+### Move Annotations Tool (Task 8.13)
+
+The `move` tool lets the coach reposition any existing annotation (freehand pencil stroke, line, curve, shape, or text) without changing its style.
+
+1. **Hover feedback:** the `shapeHoverClass` computed adds the `.move-target` class (blue stroke highlight, reduced opacity) to every annotation while the `move` tool is active, and the inline cursor switches to `grab`.
+2. **Drag start (`onShapeMouseDown`):** `mousedown` on an annotation calls `e.stopPropagation()` + `e.preventDefault()`, so `RugbyField.vue` never starts a field pan (`handleMouseDown`) or player drag. The starting SVG point is captured with `getSvgPoint()` (`getScreenCTM().inverse()`), which stays accurate at any zoom/pan level.
+3. **Drag movement (`handleWindowMouseMove`, window-level):** each mousemove computes the SVG delta (`dx`, `dy`) from the previous point (via the root SVG's `getScreenCTM().inverse()`) and calls `translateDrawing(drawing, dx, dy)`, which translates the correct coordinates for each drawing schema:
+   - `pencil` → every `{x, y}` in `points[]`
+   - `line` / `rectangle` / `circle` / `triangle` → `startX`, `startY`, `endX`, `endY`
+   - `curve` → `startX`, `startY`, `endX`, `endY`, `controlX`, `controlY`
+   - `text` → `x`, `y`
+
+   The listener lives on `window` (guarded by `moveDragging`) so the drag keeps tracking when the pointer crosses a player/ball `foreignObject` (a sibling painted above the drawing layer) or briefly leaves the `<g>`; the `<g>`'s own `mouseleave` (`onLayerMouseLeave`) ignores active move drags for the same reason. The result is applied through `playStore.updateDrawing()`, so the active keyframe is auto-saved (`playbackStore.saveSnapshot()`) every frame. Cursor switches to `grabbing` while dragging.
+4. **Single history snapshot:** `historyStore.saveState()` is awaited only on the first frame that produces a non-zero delta (`moveHistorySaved` guard), i.e. before the first mutation. This guarantees one clean Undo step for the whole drag and avoids no-op history entries when the user merely clicks an annotation.
+5. **Release (`onMouseUp` on the `<g>` / `handleWindowMouseUp` on `window`) / tool change:** `endMoveDrag()` clears the drag state; the final position was already persisted by the per-frame `updateDrawing()` calls. No additional history snapshot is recorded on release. The window listener is a safety net for releases outside the SVG (e.g. over a sidebar).
 
 ## Keyframe Auto-Save Behavior
 

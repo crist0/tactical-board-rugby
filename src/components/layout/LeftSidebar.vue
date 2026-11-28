@@ -200,6 +200,7 @@ import {
   Triangle,
   Eraser,
   Type,
+  Move,
   BoxSelect,
   Trash2,
 } from 'lucide-vue-next';
@@ -224,6 +225,7 @@ const tools = [
   { id: 'circle', label: 'Circle', icon: Circle },
   { id: 'triangle', label: 'Triangle', icon: Triangle },
   { id: 'eraser', label: 'Eraser', icon: Eraser },
+  { id: 'move', label: 'Move Annotations', icon: Move },
   { id: 'text', label: 'Text', icon: Type },
 ];
 

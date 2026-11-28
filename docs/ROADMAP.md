@@ -83,8 +83,11 @@
 - [x] 8.10 - Implement configuration: font size (text) - COMPLETED
 - [ ] 8.11 - Implement configuration: marker types
 - [x] 8.12 - Save annotations in keyframes
-- [ ] 8.13 - Edit/delete existing annotations
+- [x] 8.13 - Implement dedicated Move Annotations tool with hover highlight to drag/reposition drawings and text
 - [x] 8.14 - Annotations remain static (not animated)
+- [ ] 8.15 - Redesign Text Editor as an Instagram Stories-style centered modal over the pitch area (reusing existing Font Size, Shadow, Border, and Color controls, inserting at visible pitch center, auto-returning to cursor, and reopening when editing existing text)
+- [ ] 8.16 - Unify collapsible panel toggle buttons on the outer edge of all sidebars and make LeftSidebar (Tools) collapsible
+- [ ] 8.17 - Add tabbed Layers panel (Bench | Layers) in RightSidebar listing active-frame drawings and on-field players with hover highlight, quick delete/bench removal, and z-index layer reordering for drawings
 
 ## PHASE 9: Movement Trajectories
 - [ ] 9.1 - Create toggle to show/hide trajectories

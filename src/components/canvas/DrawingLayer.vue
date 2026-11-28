@@ -6,7 +6,7 @@
     @mousedown="onMouseDown"
     @mousemove="onMouseMove"
     @mouseup="onMouseUp"
-    @mouseleave="onMouseUp"
+    @mouseleave="onLayerMouseLeave"
   >
     <!--
       Invisible hit-area rect that covers the entire SVG viewBox (1240x740).
@@ -56,9 +56,10 @@
         stroke-linejoin="round"
         :stroke-dasharray="getDashArray(d.strokeStyle)"
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
-        :class="eraserHoverClass"
-        :style="eraserShapeStyles"
-        :pointer-events="eraserPointerEvents"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :pointer-events="shapePointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
       />
       <!-- Straight lines -->
@@ -74,9 +75,10 @@
         stroke-linecap="round"
         :stroke-dasharray="getDashArray(d.strokeStyle)"
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
-        :class="eraserHoverClass"
-        :style="eraserShapeStyles"
-        :pointer-events="eraserPointerEvents"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :pointer-events="shapePointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
       />
       <!-- Rectangle -->
@@ -93,9 +95,10 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         :stroke-dasharray="getDashArray(d.strokeStyle)"
-        :class="eraserHoverClass"
-        :style="eraserShapeStyles"
-        :pointer-events="eraserPointerEvents"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :pointer-events="shapePointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
       />
       <!-- Circle -->
@@ -112,9 +115,10 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         :stroke-dasharray="getDashArray(d.strokeStyle)"
-        :class="eraserHoverClass"
-        :style="eraserShapeStyles"
-        :pointer-events="eraserPointerEvents"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :pointer-events="shapePointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
       />
       <!-- Triangle (isosceles pointing up) -->
@@ -128,9 +132,10 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         :stroke-dasharray="getDashArray(d.strokeStyle)"
-        :class="eraserHoverClass"
-        :style="eraserShapeStyles"
-        :pointer-events="eraserPointerEvents"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :pointer-events="shapePointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
       />
       <!-- Curve (Quadratic Bezier) -->
@@ -145,9 +150,10 @@
         stroke-linejoin="round"
         :stroke-dasharray="getDashArray(d.strokeStyle)"
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
-        :class="eraserHoverClass"
-        :style="eraserShapeStyles"
-        :pointer-events="eraserPointerEvents"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :pointer-events="shapePointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
       />
       <!-- Text annotation (multi-line support via <tspan>) -->
@@ -156,13 +162,14 @@
         :font-size="d.fontSize"
         :fill="d.color"
         font-family="sans-serif"
-        :class="eraserHoverClass"
-        :style="[eraserTextStyles, getTextStyles(d)]"
+        :class="shapeHoverClass"
+        :style="[textHoverStyles, getTextStyles(d)]"
         :paint-order="d.hasBorder ? 'stroke fill' : undefined"
         :stroke="d.hasBorder ? (d.color === '#ffffff' ? '#000000' : '#ffffff') : undefined"
         :stroke-width="d.hasBorder ? 2 : undefined"
         :filter="d.hasShadow ? 'url(#text-shadow)' : undefined"
-        :pointer-events="isEraser ? 'all' : 'none'"
+        :pointer-events="textPointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
         @dblclick.stop="onTextDoubleClick(d)"
       >
@@ -293,6 +300,12 @@ const svgGroupRef = ref(null);
 const isDrawing = ref(false);
 const currentDrawing = ref(null);
 
+// --- Move Annotations (drag-to-reposition) state ---
+const moveDragging = ref(false);
+const moveDrawingId = ref(null);
+const moveLastPoint = ref({ x: 0, y: 0 });
+const moveHistorySaved = ref(false);
+
 const emit = defineEmits(['start-text-edit']);
 
 // --- Curve 3-click state machine ---
@@ -322,6 +335,9 @@ watch(
     if (newTool !== 'curve') {
       resetCurveState();
     }
+    if (newTool !== 'move') {
+      endMoveDrag();
+    }
   }
 );
 
@@ -346,7 +362,7 @@ const getDashArray = (strokeStyle) => {
 const generateId = () => `drawing_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
 /**
- * Returns inline styles for text drawings: normal cursor or eraser cursor,
+ * Returns inline styles for text drawings: normal cursor or eraser/move cursor,
  * and any text-specific styling.
  * @param {{ type: string }} d - A drawing object
  * @returns {object}
@@ -394,6 +410,26 @@ const trianglePoints = (d) => {
   return `${midX},${minY} ${minX},${maxY} ${maxX},${maxY}`;
 };
 
+/**
+ * Converts a mouse event into SVG viewBox coordinates using the ROOT <svg>
+ * element (via `ownerSVGElement`), so it stays correct even when the pointer
+ * is over a sibling element (player/ball) or outside the DrawingLayer <g>.
+ * @param {MouseEvent} event
+ * @returns {{ x: number, y: number } | null}
+ */
+const getSvgPointFromRoot = (event) => {
+  const svg = svgGroupRef.value?.ownerSVGElement
+    ?? (event.target?.closest ? event.target.closest('svg') : null);
+  if (!svg) return null;
+
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return null;
+
+  const pt = new DOMPoint(event.clientX, event.clientY);
+  const svgPoint = pt.matrixTransform(ctm.inverse());
+  return { x: svgPoint.x, y: svgPoint.y };
+};
+
 // --- Dynamic pointer-events ---
 
 /**
@@ -419,45 +455,59 @@ const arrowheadDrawings = computed(() => {
   return playStore.drawings.filter((d) => d.withArrowhead);
 });
 
-// --- Eraser shape interaction ---
+// --- Eraser / Move shape interaction ---
 
 const isEraser = computed(() => drawingStore.activeTool === 'eraser');
+const isMoveTool = computed(() => drawingStore.activeTool === 'move');
 
 /**
- * CSS class applied to each rendered shape when eraser is active,
+ * CSS class applied to each rendered shape when eraser or move is active,
  * enabling hover effects.
  */
-const eraserHoverClass = computed(() => (isEraser.value ? 'eraser-target' : ''));
+const shapeHoverClass = computed(() => {
+  if (isEraser.value) return 'eraser-target';
+  if (isMoveTool.value) return 'move-target';
+  return '';
+});
 
 /**
- * Inline styles applied to each rendered shape when eraser is active.
- * The hover effect (red stroke, reduced opacity) is handled via CSS.
+ * Inline styles applied to each rendered shape when eraser or move is active.
  */
-const eraserShapeStyles = computed(() => {
-  if (isEraser.value) {
-    return { cursor: 'crosshair' };
+const shapeHoverStyles = computed(() => {
+  if (isEraser.value) return { cursor: 'crosshair' };
+  if (isMoveTool.value) {
+    if (moveDragging.value) return { cursor: 'grabbing' };
+    return { cursor: 'grab' };
   }
   return {};
 });
 
 /**
- * Pointer events on shapes: when eraser is active, make the stroke
+ * Pointer events on shapes: when eraser or move is active, make the stroke
  * itself clickable even if the stroke is transparent or very thin.
  */
-const eraserPointerEvents = computed(() => {
-  return isEraser.value ? 'visibleStroke' : 'none';
+const shapePointerEvents = computed(() => {
+  return (isEraser.value || isMoveTool.value) ? 'visibleStroke' : 'none';
 });
 
 /**
- * Inline styles applied to text elements when eraser is active.
- * Uses cursor crosshair for consistency. The pointer-events 'all'
- * is set directly on the <text> element via the template.
+ * Inline styles applied to text elements when eraser or move is active.
  */
-const eraserTextStyles = computed(() => {
-  if (isEraser.value) {
-    return { cursor: 'crosshair' };
+const textHoverStyles = computed(() => {
+  if (isEraser.value) return { cursor: 'crosshair' };
+  if (isMoveTool.value) {
+    if (moveDragging.value) return { cursor: 'grabbing' };
+    return { cursor: 'grab' };
   }
   return {};
+});
+
+/**
+ * Pointer events on text elements: when eraser or move is active, make text
+ * clickable.
+ */
+const textPointerEvents = computed(() => {
+  return (isEraser.value || isMoveTool.value) ? 'all' : 'none';
 });
 
 // --- Shape click handler (Eraser) ---
@@ -472,6 +522,80 @@ const onShapeClick = async (id) => {
 
   await historyStore.saveState();
   playStore.removeDrawing(id);
+};
+
+// --- Move Annotations: drag-to-reposition handlers ---
+
+/**
+ * Returns the type-specific coordinate updates needed to translate a drawing
+ * by an SVG-space delta (dx, dy), following the schema stored in playStore.drawings.
+ * @param {object} drawing - The drawing object to translate.
+ * @param {number} dx - Horizontal delta in SVG units.
+ * @param {number} dy - Vertical delta in SVG units.
+ * @returns {object} Partial drawing updates with the translated coordinates.
+ */
+const translateDrawing = (drawing, dx, dy) => {
+  if (drawing.type === 'pencil') {
+    return {
+      points: drawing.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
+    };
+  }
+
+  if (drawing.type === 'curve') {
+    return {
+      startX: drawing.startX + dx,
+      startY: drawing.startY + dy,
+      endX: drawing.endX + dx,
+      endY: drawing.endY + dy,
+      controlX: drawing.controlX + dx,
+      controlY: drawing.controlY + dy,
+    };
+  }
+
+  if (drawing.type === 'text') {
+    return {
+      x: drawing.x + dx,
+      y: drawing.y + dy,
+    };
+  }
+
+  // line, rectangle, circle, triangle share the start/end bounding-box schema
+  return {
+    startX: drawing.startX + dx,
+    startY: drawing.startY + dy,
+    endX: drawing.endX + dx,
+    endY: drawing.endY + dy,
+  };
+};
+
+/**
+ * Resets the move-drag state machine.
+ */
+const endMoveDrag = () => {
+  moveDragging.value = false;
+  moveDrawingId.value = null;
+  moveHistorySaved.value = false;
+};
+
+/**
+ * Handles mousedown on an existing annotation while the Move Annotations tool
+ * is active. Captures the starting SVG point and stops propagation so the
+ * RugbyField pan/player-drag handlers never engage during the annotation drag.
+ * @param {MouseEvent} event - The mousedown event.
+ * @param {object} d - The drawing object that was pressed.
+ */
+const onShapeMouseDown = (event, d) => {
+  if (drawingStore.activeTool !== 'move') return;
+  if (event.button !== 0) return;
+
+  event.stopPropagation();
+  event.preventDefault();
+
+  const pt = getSvgPoint(event);
+  moveDragging.value = true;
+  moveDrawingId.value = d.id;
+  moveLastPoint.value = { x: pt.x, y: pt.y };
+  moveHistorySaved.value = false;
 };
 
 // --- Mouse drawing handlers ---
@@ -638,6 +762,8 @@ const onMouseDown = async (event) => {
  * Handles mousemove on the SVG layer while drawing.
  * Updates the current drawing's points (pencil) or endpoint (line/shapes).
  * Also updates curve preview position.
+ * NOTE: annotation repositioning is handled at window level by
+ * handleWindowMouseMove() so the drag keeps tracking over players/ball.
  */
 const onMouseMove = (event) => {
   const tool = drawingStore.activeTool;
@@ -668,9 +794,61 @@ const onMouseMove = (event) => {
 };
 
 /**
- * Handles mouseup and mouseleave — finalizes the current drawing.
+ * Window-level mousemove listener for the Move Annotations tool.
+ *
+ * Living on `window` (instead of the DrawingLayer `<g>`) keeps the drag alive
+ * when the pointer crosses a player/ball `foreignObject` (sibling painted on
+ * top) or briefly leaves the SVG. Coordinates are derived from the root SVG's
+ * screen CTM, so zoom/pan stays accurate at any level.
+ * @param {MouseEvent} event
+ */
+const handleWindowMouseMove = async (event) => {
+  if (!moveDragging.value || !moveDrawingId.value) return;
+
+  const drawing = playStore.drawings.find((d) => d.id === moveDrawingId.value);
+  if (!drawing) {
+    endMoveDrag();
+    return;
+  }
+
+  const pt = getSvgPointFromRoot(event);
+  if (!pt) return;
+
+  const dx = pt.x - moveLastPoint.value.x;
+  const dy = pt.y - moveLastPoint.value.y;
+  if (dx === 0 && dy === 0) return;
+  moveLastPoint.value = { x: pt.x, y: pt.y };
+
+  // Record exactly one Undo/Redo snapshot for the whole drag (before the first mutation)
+  if (!moveHistorySaved.value) {
+    moveHistorySaved.value = true;
+    await historyStore.saveState();
+  }
+
+  playStore.updateDrawing(moveDrawingId.value, translateDrawing(drawing, dx, dy));
+};
+
+/**
+ * Handles mouseleave on the DrawingLayer <g>.
+ * Drawing strokes are finalized on leave (existing behavior), but an active
+ * Move Annotations drag is kept alive so it can continue over other elements.
+ */
+const onLayerMouseLeave = () => {
+  if (moveDragging.value) return;
+  onMouseUp();
+};
+
+/**
+ * Handles mouseup and mouseleave — finalizes the current drawing or the
+ * annotation reposition drag. The moved drawing's final position has already
+ * been persisted (and auto-saved into the active keyframe) by updateDrawing().
  */
 const onMouseUp = () => {
+  if (moveDragging.value) {
+    endMoveDrag();
+    return;
+  }
+
   if (!isDrawing.value) return;
   isDrawing.value = false;
   currentDrawing.value = null;
@@ -683,12 +861,27 @@ const onKeyDown = (event) => {
   }
 };
 
+/**
+ * Safety net: ends an in-progress annotation drag when the mouse button is
+ * released outside the SVG layer (e.g. over a sidebar), preventing a stuck
+ * `grabbing` state. Idempotent with the `<g>` mouseup handler.
+ */
+const handleWindowMouseUp = () => {
+  if (moveDragging.value) {
+    endMoveDrag();
+  }
+};
+
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('mousemove', handleWindowMouseMove);
+  window.addEventListener('mouseup', handleWindowMouseUp);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('mousemove', handleWindowMouseMove);
+  window.removeEventListener('mouseup', handleWindowMouseUp);
 });
 </script>
 
@@ -704,5 +897,19 @@ onBeforeUnmount(() => {
 .eraser-target:hover {
   stroke: red !important;
   opacity: 0.5 !important;
+}
+
+/*
+ * When the Move Annotations tool is active, any shape with the .move-target
+ * class shows a blue hover effect so the user knows WHICH annotation will be
+ * repositioned on drag.
+ */
+.move-target {
+  transition: stroke 0.15s ease, opacity 0.15s ease;
+}
+
+.move-target:hover {
+  stroke: #3b82f6 !important;
+  opacity: 0.7 !important;
 }
 </style>

@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 
 export const useDrawingStore = defineStore('drawing', {
   state: () => ({
-    /** @type {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'} */
+    /** @type {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'} */
     activeTool: 'cursor',
     /** @type {string} Hex color for the stroke */
     strokeColor: '#FF0000',
@@ -36,7 +36,7 @@ export const useDrawingStore = defineStore('drawing', {
   actions: {
     /**
      * Sets the active drawing tool.
-     * @param {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'} tool
+     * @param {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'} tool
      */
     setTool(tool) {
       this.activeTool = tool;
