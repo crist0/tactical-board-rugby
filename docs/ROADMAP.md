@@ -59,7 +59,7 @@
 - [x] 6.5 - Undo/Redo Operations: Implement core logic to pop states from stacks and overwrite current stores (Option B strategy).
 - [x] 6.6 - UI Implementation: Add Undo/Redo buttons to `AppHeader.vue` and implement global keyboard shortcuts (`Ctrl+Z`, `Ctrl+Y` / `Ctrl+Shift+Z`).
 
-## PHASE 7: Animation and Playback System
+## PHASE 7: Animation and Playback System - COMPLETED
 - [x] 7.1 - Implement position interpolation between keyframes
 - [x] 7.2 - Create playback controls (play/pause/stop)
 - [x] 7.3 - Implement navigation buttons (first/last frame)
@@ -68,7 +68,7 @@
 - [x] 7.6 - Implement playback from current keyframe
 - [x] 7.7 - Implement playback from the beginning
 - [x] 7.8 - Implement manual frame-by-frame navigation
-- [ ] 7.9 - Synchronize playhead with playback
+- [x] 7.9 - Synchronize playhead with playback
 
 ## PHASE 8: Annotation Tools - COMPLETED
 - [x] 8.1 - Create tools panel in left sidebar - COMPLETED
@@ -122,3 +122,4 @@
 - [ ] 11.9 - Final responsive design (mobile, tablet, desktop)
 - [ ] 11.10 - Manual testing of complete workflows
 - [ ] 11.11 - Polish tool, pan, and hover cursors across OS/Linux themes using consistent custom SVG data-URI cursors
+- [ ] 11.12 - Render live visual mini-board preview (SVG thumbnail) inside each TimelineKeyframe card so users can visually identify formations at a glance
