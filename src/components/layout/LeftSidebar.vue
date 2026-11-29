@@ -68,6 +68,81 @@
           />
         </div>
 
+        <!-- Marker type selector (visible only when marker tool is active) -->
+        <div v-if="drawingStore.activeTool === 'marker'" class="option-row">
+          <label class="control-label">Type</label>
+          <div class="marker-type-grid">
+            <button
+              class="marker-type-btn"
+              :class="{ 'marker-type-btn--active': drawingStore.markerType === 'cone' }"
+              type="button"
+              title="Cone"
+              @click="drawingStore.setMarkerType('cone')"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4,14 L10,6 Q12,4 14,6 L20,14 Q18,16 4,14Z" />
+                <path d="M5,10 L19,10" stroke-width="1.5" />
+              </svg>
+              <span class="marker-type-label">Cone</span>
+            </button>
+            <button
+              class="marker-type-btn"
+              :class="{ 'marker-type-btn--active': drawingStore.markerType === 'shield' }"
+              type="button"
+              title="Tackle Shield"
+              @click="drawingStore.setMarkerType('shield')"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6,16 L4,4 Q10,0 20,4 L18,16 Q14,18 6,16Z" />
+                <path d="M6,8 L18,8" stroke-width="1.5" />
+                <path d="M6,11 L18,11" stroke-width="1" opacity="0.5" />
+              </svg>
+              <span class="marker-type-label">Shield</span>
+            </button>
+            <button
+              class="marker-type-btn"
+              :class="{ 'marker-type-btn--active': drawingStore.markerType === 'pole' }"
+              type="button"
+              title="Pole"
+              @click="drawingStore.setMarkerType('pole')"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="4" x2="12" y2="20" />
+                <path d="M12,4 L20,10 L12,16Z" />
+              </svg>
+              <span class="marker-type-label">Pole</span>
+            </button>
+            <button
+              class="marker-type-btn"
+              :class="{ 'marker-type-btn--active': drawingStore.markerType === 'cross' }"
+              type="button"
+              title="Mark (X)"
+              @click="drawingStore.setMarkerType('cross')"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" y1="4" x2="20" y2="20" />
+                <line x1="20" y1="4" x2="4" y2="20" />
+              </svg>
+              <span class="marker-type-label">X</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Marker size selector (visible only when marker tool is active) -->
+        <div v-if="drawingStore.activeTool === 'marker'" class="option-row">
+          <label class="control-label">Size</label>
+          <div class="marker-size-group">
+            <button
+              v-for="size in ['S', 'M', 'L']"
+              :key="size"
+              class="marker-size-btn"
+              :class="{ 'marker-size-btn--active': drawingStore.markerSize === size }"
+              type="button"
+              @click="drawingStore.setMarkerSize(size)"
+            >{{ size }}</button>
+          </div>
+        </div>
+
         <div class="option-row">
           <label class="control-label" for="stroke-width">
             Width: {{ drawingStore.strokeWidth }}
@@ -200,7 +275,8 @@ import {
   Eraser,
   Type,
   Move,
-  Trash2
+  Trash2,
+  Cone
 } from 'lucide-vue-next'
 import ZoomControls from '@/components/controls/ZoomControls.vue'
 import { useUiStore } from '@/stores/uiStore'
@@ -224,7 +300,8 @@ const tools = [
   { id: 'triangle', label: 'Triangle', icon: Triangle },
   { id: 'eraser', label: 'Eraser', icon: Eraser },
   { id: 'move', label: 'Move Annotations', icon: Move },
-  { id: 'text', label: 'Text', icon: Type }
+  { id: 'text', label: 'Text', icon: Type },
+  { id: 'marker', label: 'Marker (M)', icon: Cone }
 ]
 
 /**
@@ -475,5 +552,83 @@ const handleSizeInput = event => {
 .zoom-controls-slot {
   margin-top: auto;
   align-self: center;
+}
+
+/* ---- Marker type grid (4 icon buttons) ---- */
+.marker-type-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.marker-type-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background-color: #1e293b;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  font-size: 10px;
+  line-height: 1;
+
+  &:hover {
+    background-color: #334155;
+    border-color: #64748b;
+    color: #e2e8f0;
+  }
+}
+
+.marker-type-btn--active {
+  background-color: #1e40af;
+  border-color: #3b82f6;
+  color: #ffffff;
+  box-shadow: 0 0 0 1px #3b82f6;
+
+  &:hover {
+    background-color: #1e40af;
+    border-color: #60a5fa;
+  }
+}
+
+.marker-type-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- Marker size group (3 segmented buttons) ---- */
+.marker-size-group {
+  display: flex;
+  gap: 2px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #475569;
+}
+
+.marker-size-btn {
+  flex: 1;
+  padding: 4px 0;
+  border: none;
+  background-color: #1e293b;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover:not(.marker-size-btn--active) {
+    background-color: #334155;
+    color: #e2e8f0;
+  }
+}
+
+.marker-size-btn--active {
+  background-color: #1e40af;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px #3b82f6;
 }
 </style>

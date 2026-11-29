@@ -70,7 +70,7 @@
 - [x] 7.8 - Implement manual frame-by-frame navigation
 - [ ] 7.9 - Synchronize playhead with playback
 
-## PHASE 8: Annotation Tools - IN PROGRESS
+## PHASE 8: Annotation Tools - COMPLETED
 - [x] 8.1 - Create tools panel in left sidebar - COMPLETED
 - [x] 8.2 - Implement custom Arrow tool - COMPLETED
 - [x] 8.3 - Implement free Line tool - COMPLETED
@@ -81,7 +81,7 @@
 - [x] 8.8 - Implement configuration: adjustable thickness - COMPLETED
 - [x] 8.9 - Implement configuration: line style (solid/dashed) - COMPLETED
 - [x] 8.10 - Implement configuration: font size (text) - COMPLETED
-- [ ] 8.11 - Implement configuration: marker types
+- [x] 8.11 - Implement configuration: marker types
 - [x] 8.12 - Save annotations in keyframes
 - [x] 8.13 - Implement dedicated Move Annotations tool with hover highlight to drag/reposition drawings and text
 - [x] 8.14 - Annotations remain static (not animated)

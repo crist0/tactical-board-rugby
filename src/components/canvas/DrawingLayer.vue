@@ -190,6 +190,54 @@
           <tspan v-else :x="d.x" dy="1.2em">{{ line || '\u00A0' }}</tspan>
         </template>
       </text>
+      <!-- Marker annotations (cone, shield, pole, cross) -->
+      <g
+        v-if="d.type === 'marker'"
+        :transform="`translate(${d.x}, ${d.y}) scale(${markerScale(d)})`"
+        :class="shapeHoverClass"
+        :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
+        :pointer-events="markerPointerEvents"
+        @mousedown.stop.prevent="onShapeMouseDown($event, d)"
+        @click.stop="onShapeClick(d.id)"
+      >
+        <!-- Cone -->
+        <g v-if="d.markerType === 'cone'">
+          <!-- Base shadow -->
+          <ellipse cx="0" cy="9" rx="13" ry="2" fill="rgba(0,0,0,0.15)" />
+          <!-- Cone body -->
+          <path d="M-10,8 L-5,-8 Q0,-12 5,-8 L10,8 Q0,11 -10,8Z" :fill="d.color" stroke="rgba(0,0,0,0.3)" stroke-width="0.8" />
+          <!-- White contrast collar stripe -->
+          <path d="M-9,3 Q0,5 9,3 L8,1 Q0,3 -8,1Z" fill="#ffffff" opacity="0.9" />
+        </g>
+        <!-- Shield -->
+        <g v-if="d.markerType === 'shield'">
+          <!-- Shield body -->
+          <path d="M-10,10 L-8,-8 Q0,-14 8,-8 L10,10 Q0,14 -10,10Z" :fill="d.color" stroke="rgba(0,0,0,0.3)" stroke-width="0.8" />
+          <!-- Horizontal grip stripe -->
+          <rect x="-6" y="-3" width="12" height="2" rx="1" fill="#ffffff" opacity="0.5" />
+          <rect x="-7" y="2" width="14" height="1.5" rx="0.75" fill="#ffffff" opacity="0.3" />
+        </g>
+        <!-- Pole -->
+        <g v-if="d.markerType === 'pole'">
+          <!-- Tall vertical pole -->
+          <line x1="0" y1="-22" x2="0" y2="12" stroke="rgba(0,0,0,0.2)" stroke-width="1.5" />
+          <line x1="0" y1="-22" x2="0" y2="12" :stroke="d.color" stroke-width="2.5" stroke-linecap="round" />
+          <!-- Triangular pennant flag at top -->
+          <path d="M0,-22 L10,-16 L0,-10Z" :fill="d.color" stroke="rgba(0,0,0,0.25)" stroke-width="0.6" />
+          <!-- Small base circle -->
+          <circle cx="0" cy="12" r="2.5" fill="rgba(0,0,0,0.2)" />
+        </g>
+        <!-- Cross (X) -->
+        <g v-if="d.markerType === 'cross'">
+          <!-- Subtle outline shadow -->
+          <line x1="-9" y1="-9" x2="9" y2="9" stroke="rgba(0,0,0,0.2)" stroke-width="3.5" stroke-linecap="round" />
+          <line x1="9" y1="-9" x2="-9" y2="9" stroke="rgba(0,0,0,0.2)" stroke-width="3.5" stroke-linecap="round" />
+          <!-- Main X -->
+          <line x1="-9" y1="-9" x2="9" y2="9" :stroke="d.color" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="9" y1="-9" x2="-9" y2="9" :stroke="d.color" stroke-width="2.5" stroke-linecap="round" />
+        </g>
+      </g>
     </template>
 
     <!-- Live preview of the stroke currently being drawn -->
@@ -388,6 +436,18 @@ const textFilter = d => {
 }
 
 /**
+ * Returns the scale factor for a marker based on its size preset.
+ * S = 0.75, M = 1.0, L = 1.35
+ * @param {{ size: 'S'|'M'|'L' }} d - A marker drawing object
+ * @returns {number}
+ */
+const markerScale = d => {
+  if (d.size === 'S') return 0.75
+  if (d.size === 'L') return 1.35
+  return 1.0
+}
+
+/**
  * Generates a simple unique ID for each drawing.
  * Uses Date.now() combined with a random suffix for basic uniqueness.
  * @returns {string}
@@ -545,6 +605,14 @@ const shapePointerEvents = computed(() => {
 })
 
 /**
+ * Pointer events on marker groups: use 'all' for eraser/move so the group's
+ * hit area covers its children; 'none' for other tools.
+ */
+const markerPointerEvents = computed(() => {
+  return isEraser.value || isMoveTool.value ? 'all' : 'none'
+})
+
+/**
  * Inline styles applied to text elements when eraser, move, or cursor is active.
  */
 const textHoverStyles = computed(() => {
@@ -613,6 +681,13 @@ const translateDrawing = (drawing, dx, dy) => {
   }
 
   if (drawing.type === 'text') {
+    return {
+      x: drawing.x + dx,
+      y: drawing.y + dy
+    }
+  }
+
+  if (drawing.type === 'marker') {
     return {
       x: drawing.x + dx,
       y: drawing.y + dy
@@ -717,6 +792,26 @@ const onMouseDown = async event => {
       color: drawingStore.strokeColor,
       hasShadow: drawingStore.hasShadow,
       hasBorder: drawingStore.hasBorder
+    })
+    return
+  }
+
+  // --- Marker tool: single-click placement ---
+  if (tool === 'marker') {
+    event.stopPropagation()
+    const pt = getSvgPoint(event)
+    const id = generateId()
+    // Save undo state BEFORE any mutation
+    await historyStore.saveState()
+    playStore.addDrawing({
+      id,
+      type: 'marker',
+      markerType: drawingStore.markerType,
+      size: drawingStore.markerSize,
+      x: pt.x,
+      y: pt.y,
+      color: drawingStore.strokeColor,
+      opacity: 1.0
     })
     return
   }

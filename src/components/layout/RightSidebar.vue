@@ -253,6 +253,10 @@ const drawingLabel = d => {
       const preview = (d.content || '').replace(/\n/g, ' ')
       return preview.length > 20 ? `Text: "${preview.slice(0, 20)}…"` : `Text: "${preview}"`
     }
+    case 'marker': {
+      const names = { cone: 'Cone', shield: 'Tackle Shield', pole: 'Pole', cross: 'Mark (X)' }
+      return names[d.markerType] || 'Marker'
+    }
     default: return d.type || 'Drawing'
   }
 }

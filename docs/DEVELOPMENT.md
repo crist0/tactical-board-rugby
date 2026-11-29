@@ -272,7 +272,7 @@ This pattern means users never need to manually "save a keyframe" — the active
 
 2. **Speed Options Limited (Phase 7):** The playback speed selector in `AppFooter.vue` cycles through only 3 values: `[0.5x, 1x, 2x]`, while the spec defines 5 options (0.5s, 1s, 1.5s, 2s, 3s). The current implementation uses a speed multiplier where 1x = 1000ms duration, rather than absolute duration values. The `duration` is computed in `_tick()` as `1000 / this.playbackSpeed` ms, so 2x = 500ms. This simplification works for the current needs but should align with the spec when time-based animation (using actual seconds per segment) is needed.
 
-3. **No Marker Types (Phase 8.11):** The drawing tools include basic shapes (rectangle, circle, triangle) but no specialized "marker/cone" type with preset sizes/colors. Only the generic stroke config panel is available for all drawing tools.
+3. **Speed Options Limited (Phase 7):** The playback speed selector in `AppFooter.vue` cycles through only 3 values: `[0.5x, 1x, 2x]`, while the spec defines 5 options (0.5s, 1s, 1.5s, 2s, 3s). The current implementation uses a speed multiplier where 1x = 1000ms duration, rather than absolute duration values. The `duration` is computed in `_tick()` as `1000 / this.playbackSpeed` ms, so 2x = 500ms. This simplification works for the current needs but should align with the spec when time-based animation (using actual seconds per segment) is needed.
 
 ## Git Workflow
 - Commit at the end of each completed TASK.

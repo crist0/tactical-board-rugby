@@ -48,7 +48,7 @@ Pinia stores for global state management:
 - **playStore** - Manages players and ball state as the canonical tactical element model (bench/field location + coordinates). Stores the `drawings[]` array for canvas annotations. Source of truth for team colors (`teamAColor`, `teamBColor`) persisted to LocalStorage.
 - **uiStore** - UI shell state for panel visibility (`isLeftSidebarOpen`, `isRightSidebarOpen`, `isTimelineOpen`), zoom (`zoomLevel`, constrained from 1.0x to 3.0x), pan (`panX`, `panY`) for drag navigation, element sizing (`playerSize`), active right sidebar tab (`activeRightTab`, values: `'bench' | 'layers'`), and synchronized layer hover item (`hoveredLayerItem`, shape: `{ type: 'drawing' | 'player', id: string | number } | null`). Actions include `setActiveRightTab(tab)` and `setHoveredLayerItem(item)`.
 - **playbackStore** - "Owner of the Match State". Manages an array of keyframes (independent snapshots capturing player positions, ball position, ball linking, and drawings). Controls the active keyframe index (`currentKeyframeIndex`), provides keyframe CRUD operations (add, duplicate, insert, delete, reset), and manages playback state (`isPlaying`, `isLooping`, `playbackSpeed`, interpolation progress).
-- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text/move), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), and text config (`fontSize`, `hasShadow`, `hasBorder`, `textAlign`).
+- **drawingStore** - Canvas annotation tool state: `activeTool` (cursor/pencil/line/curve/rectangle/circle/triangle/eraser/text/move/**marker**), stroke config (`strokeColor`, `strokeWidth`, `strokeOpacity`, `strokeStyle`, `withArrowhead`), text config (`fontSize`, `hasShadow`, `hasBorder`, `textAlign`), and marker config (`markerType`: `'cone'|'shield'|'pole'|'cross'`, `markerSize`: `'S'|'M'|'L'`).
 - **historyStore** - Undo/Redo snapshot stacks (`past[]`, `future[]`). Each snapshot captures a lightweight clone of playStore (players, ball, drawings) and playbackStore (keyframes, currentKeyframeIndex). Implements the Memento pattern with a configurable max history length (20). Uses an `isTracking` guard to prevent re-recording during undo/redo application.
 
 ### /src/utils
@@ -217,7 +217,7 @@ The keyframe system follows a store-to-store data flow pattern:
 
 ### Drawings Data Flow (Phase 8)
 
-Canvas annotations (drawings) are stored as an array in `playStore.drawings`. Each drawing object has a unique `id`, a `type` (pencil/line/curve/rectangle/circle/triangle/text), and type-specific geometry data (e.g., `points[]` for pencil, `startX`/`startY`/`endX`/`endY` for shapes, `content` for text).
+Canvas annotations (drawings) are stored as an array in `playStore.drawings`. Each drawing object has a unique `id`, a `type` (pencil/line/curve/rectangle/circle/triangle/text/**marker**), and type-specific geometry data (e.g., `points[]` for pencil, `startX`/`startY`/`endX`/`endY` for shapes, `content` for text). Marker drawings store `markerType` (`'cone'|'shield'|'pole'|'cross'`), `size` (`'S'|'M'|'L'`), `x`, `y`, `color`, and `opacity`.
 
 1. **Capture into Keyframes:** `playbackStore.createSnapshot()` deep-clones `playStore.drawings` via `deepClone()` and includes the cloned array in the snapshot. This ensures each keyframe stores an independent copy of annotations.
 

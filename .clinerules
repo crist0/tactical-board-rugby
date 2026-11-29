@@ -45,7 +45,7 @@ src/
 | **playStore** | Master state of 30 players + ball + drawings[] + linkedTo. |
 | **playbackStore** | Keyframes[] (immutable snapshots) + playback engine (lerp interpolation via rAF). |
 | **uiStore** | Panel visibility, zoomLevel (1.0-3.0), pan, showGrid, playerSize. |
-| **drawingStore** | Drawing tool configuration (activeTool, stroke, text). |
+| **drawingStore** | Drawing tool configuration (activeTool, stroke, text, markerType, markerSize). |
 | **historyStore** | Undo/Redo stacks (past[], future[]), MAX_HISTORY_LENGTH = 20. |
 
 ## Task 8.17 — Tabbed `Bench | Layers` Panel in RightSidebar

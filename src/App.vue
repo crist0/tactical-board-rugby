@@ -17,9 +17,11 @@ import RightSidebar from '@/components/layout/RightSidebar.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import { useUiStore } from '@/stores/uiStore'
 import { useHistoryStore } from '@/stores/historyStore'
+import { useDrawingStore } from '@/stores/drawingStore'
 
 const uiStore = useUiStore()
 const historyStore = useHistoryStore()
+const drawingStore = useDrawingStore()
 
 /**
  * @returns {object} The styles for the app shell.
@@ -62,6 +64,12 @@ function onGlobalKeyDown(event) {
     event.preventDefault()
     historyStore.redo()
     return
+  }
+
+  // 'm' key toggles Marker tool (when not typing in input/textarea)
+  if (event.key === 'm' && !isMod) {
+    event.preventDefault()
+    drawingStore.setTool(drawingStore.activeTool === 'marker' ? 'cursor' : 'marker')
   }
 }
 

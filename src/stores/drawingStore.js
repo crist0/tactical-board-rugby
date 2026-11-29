@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 
 export const useDrawingStore = defineStore('drawing', {
   state: () => ({
-    /** @type {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'} */
+    /** @type {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'|'marker'} */
     activeTool: 'cursor',
     /** @type {string} Hex color for the stroke */
     strokeColor: '#FF0000',
@@ -21,7 +21,11 @@ export const useDrawingStore = defineStore('drawing', {
     /** @type {boolean} Whether the text has a border/outline */
     hasBorder: false,
     /** @type {'left'|'center'|'right'} Text horizontal alignment */
-    textAlign: 'center'
+    textAlign: 'center',
+    /** @type {'cone'|'shield'|'pole'|'cross'} Marker type for the marker tool */
+    markerType: 'cone',
+    /** @type {'S'|'M'|'L'} Marker size preset */
+    markerSize: 'M'
   }),
 
   getters: {
@@ -38,7 +42,7 @@ export const useDrawingStore = defineStore('drawing', {
   actions: {
     /**
      * Sets the active drawing tool.
-     * @param {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'} tool
+     * @param {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'|'marker'} tool
      */
     setTool(tool) {
       this.activeTool = tool
@@ -111,6 +115,22 @@ export const useDrawingStore = defineStore('drawing', {
      */
     setTextAlign(align) {
       this.textAlign = align
+    },
+
+    /**
+     * Sets the marker type for the marker tool.
+     * @param {'cone'|'shield'|'pole'|'cross'} type
+     */
+    setMarkerType(type) {
+      this.markerType = type
+    },
+
+    /**
+     * Sets the marker size preset.
+     * @param {'S'|'M'|'L'} size
+     */
+    setMarkerSize(size) {
+      this.markerSize = size
     },
 
     /**
