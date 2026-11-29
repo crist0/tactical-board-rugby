@@ -373,6 +373,54 @@ export const usePlayStore = defineStore('play', {
       await playbackStore.saveSnapshot()
     },
 
+    /**
+     * Moves a drawing up or down in the z-order (drawings array).
+     * 'up' moves toward the end of the array (renders on top in SVG).
+     * 'down' moves toward index 0 (renders underneath).
+     * Saves undo state BEFORE any mutation so Undo can restore the original order.
+     * @param {string} drawingId - The ID of the drawing to move.
+     * @param {'up'|'down'} direction - The direction to move the drawing.
+     */
+    async moveDrawingLayer(drawingId, direction) {
+      // Find index with manual loop for compatibility
+      let index = -1
+      for (let i = 0; i < this.drawings.length; i++) {
+        if (this.drawings[i].id === drawingId) {
+          index = i
+          break
+        }
+      }
+      if (index === -1) return
+
+      const targetIndex = direction === 'up' ? index + 1 : index - 1
+      if (targetIndex < 0 || targetIndex >= this.drawings.length) return
+
+      // Save undo state BEFORE any mutation
+      await (await this._getHistoryStore()).saveState()
+
+      // Swap positions
+      const temp = this.drawings[index]
+      this.drawings[index] = this.drawings[targetIndex]
+      this.drawings[targetIndex] = temp
+
+      // Auto-save: persist the order change into the active keyframe
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
+    },
+
+    /**
+     * Removes a drawing by ID with explicit undo history snapshot.
+     * Unlike removeDrawing() (which does not record undo), this action
+     * saves the undo state first, then calls removeDrawing() internally.
+     * This is used by the Layers panel and any UI that needs undo support.
+     * @param {string} drawingId - The ID of the drawing to remove.
+     */
+    async deleteDrawingWithUndo(drawingId) {
+      // Save undo state BEFORE any mutation
+      await (await this._getHistoryStore()).saveState()
+      await this.removeDrawing(drawingId)
+    },
+
     async resetBoard() {
       // Save undo state BEFORE any mutation
       await (await this._getHistoryStore()).saveState()

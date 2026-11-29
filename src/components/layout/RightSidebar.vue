@@ -1,9 +1,17 @@
 <template>
   <aside class="right-sidebar-wrapper">
     <div class="right-sidebar-inner">
-      <section class="bench-section">
-        <div class="section-header">
-          <h3 class="section-title">Team A Bench</h3>
+      <!-- Tabbed Navigation: Bench | Layers -->
+      <div class="right-sidebar-tabs">
+        <button class="sidebar-tab" :class="{ 'is-active': uiStore.activeRightTab === 'bench' }" @click="switchTab('bench')">Bench</button>
+        <button class="sidebar-tab" :class="{ 'is-active': uiStore.activeRightTab === 'layers' }" @click="switchTab('layers')">Layers<span class="layers-count-badge">{{ layersCount }}</span></button>
+      </div>
+
+      <!-- ── Tab: Bench ── -->
+      <template v-if="uiStore.activeRightTab === 'bench'">
+        <section class="bench-section">
+          <div class="section-header">
+            <h3 class="section-title">Team A Bench</h3>
           <input
             type="color"
             :value="playStore.teamAColor"
@@ -81,7 +89,42 @@
         </div>
         <button v-else @click="handleResetClick" class="reset-btn">Reset Board</button>
       </section>
-    </div>
+      </template>
+
+      <!-- ── Tab: Layers ── -->
+      <template v-if="uiStore.activeRightTab === 'layers'">
+        <section class="layers-section">
+          <h3 class="section-title">Drawings</h3>
+          <div v-if="reversedDrawings.length === 0" class="layers-empty">No drawings in this keyframe</div>
+          <ul v-else class="layers-list">
+            <li v-for="(d, idx) in reversedDrawings" :key="d.id" class="layer-item" :class="{ 'is-drawing': true, 'is-hovered': isLayerHovered('drawing', d.id) }"
+              @mouseenter="uiStore.setHoveredLayerItem({ type: 'drawing', id: d.id })" @mouseleave="clearHoveredLayerItem">
+              <span class="layer-swatch" :style="{ backgroundColor: d.color }"></span>
+              <span class="layer-label">{{ drawingLabel(d) }}</span>
+              <div class="layer-actions">
+                <button class="layer-btn layer-btn--up" :disabled="idx === 0" @click="moveDrawing(d.id, 'up')" title="Move up">&#8593;</button>
+                <button class="layer-btn layer-btn--down" :disabled="idx === reversedDrawings.length - 1" @click="moveDrawing(d.id, 'down')" title="Move down">&#8595;</button>
+                <button class="layer-btn layer-btn--delete" @click="deleteDrawing(d.id)" title="Delete">&#10005;</button>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <section class="layers-section">
+          <h3 class="section-title">On-Field Players</h3>
+          <div v-if="sortedFieldPlayers.length === 0" class="layers-empty">No players on the field</div>
+          <ul v-else class="layers-list">
+            <li v-for="player in sortedFieldPlayers" :key="player.id" class="layer-item" :class="{ 'is-player': true, 'is-hovered': isLayerHovered('player', player.id) }"
+              @mouseenter="uiStore.setHoveredLayerItem({ type: 'player', id: player.id })" @mouseleave="clearHoveredLayerItem">
+              <span class="layer-swatch" :style="{ backgroundColor: player.team === 'A' ? playStore.teamAColor : playStore.teamBColor }"></span>
+              <span class="layer-label">Team {{ player.team }} &middot; #{{ player.number }}</span>
+              <div class="layer-actions">
+                <button class="layer-btn layer-btn--return" @click="returnPlayer(player.id)" title="Return to bench">&#8617;</button>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </template>
+      </div>
 
     <button
       class="sidebar-handle sidebar-handle--right"
@@ -150,6 +193,71 @@ const teamAPlayers = computed(() => playStore.players.filter(player => player.te
 const teamBPlayers = computed(() => playStore.players.filter(player => player.team === 'B'))
 
 /**
+ * Total count of drawings + on-field players for the Layers badge.
+ * @returns {number}
+ */
+const layersCount = computed(() => {
+  const drawings = playStore.drawings.length
+  const onField = playStore.players.filter(p => p.location === 'field').length
+  return drawings + onField
+})
+
+/**
+ * Drawings in reverse array order so the topmost rendered SVG layer appears first.
+ * @returns {Array}
+ */
+const reversedDrawings = computed(() => {
+  const arr = [...playStore.drawings]
+  arr.reverse()
+  return arr
+})
+
+/**
+ * On-field players sorted by Team A first, then Team B, then ascending jersey number.
+ * @returns {Array}
+ */
+const sortedFieldPlayers = computed(() => {
+  return playStore.players
+    .filter(p => p.location === 'field')
+    .sort((a, b) => {
+      if (a.team !== b.team) return a.team === 'A' ? -1 : 1
+      return a.number - b.number
+    })
+})
+
+/**
+ * Check if a given type/id matches the currently hovered layer item.
+ * @param {'drawing'|'player'} type
+ * @param {string|number} id
+ * @returns {boolean}
+ */
+const isLayerHovered = (type, id) => {
+  const item = uiStore.hoveredLayerItem
+  return item && item.type === type && item.id === id
+}
+
+/**
+ * Generates a readable label for a drawing object.
+ * @param {{ type: string, content?: string, withArrowhead?: boolean }} d
+ * @returns {string}
+ */
+const drawingLabel = d => {
+  switch (d.type) {
+    case 'pencil': return 'Pencil'
+    case 'line': return d.withArrowhead ? 'Arrow' : 'Line'
+    case 'curve': return 'Curve'
+    case 'rectangle': return 'Rectangle'
+    case 'circle': return 'Circle'
+    case 'triangle': return 'Triangle'
+    case 'text': {
+      const preview = (d.content || '').replace(/\n/g, ' ')
+      return preview.length > 20 ? `Text: "${preview.slice(0, 20)}…"` : `Text: "${preview}"`
+    }
+    default: return d.type || 'Drawing'
+  }
+}
+
+/**
  * Updates the color for a specified team.
  * @param {'A' | 'B'} team - The team to update ('A' or 'B').
  * @param {string} color - The new hex color code.
@@ -181,7 +289,7 @@ const handleDragStart = (event, item, type) => {
   // Create a clean clone for the drag image
   const dragImage = event.target.cloneNode(true)
   dragImage.style.position = 'absolute'
-  dragImage.style.top = '-1000px' // Position off-screen
+  dragImage.style.top = '-1000px'
   dragImage.style.background = 'transparent'
   document.body.appendChild(dragImage)
 
@@ -226,6 +334,48 @@ const confirmReset = confirmed => {
     playStore.resetBoard()
   }
   showConfirmReset.value = false
+}
+
+/**
+ * Switches the active right sidebar tab and clears hovered layer item.
+ * @param {'bench'|'layers'} tab
+ */
+const switchTab = tab => {
+  uiStore.setActiveRightTab(tab)
+}
+
+/**
+ * Clears the hovered layer item (used on mouseleave).
+ */
+const clearHoveredLayerItem = () => {
+  uiStore.setHoveredLayerItem(null)
+}
+
+/**
+ * Moves a drawing up or down in the z-order.
+ * @param {string} id - The drawing ID.
+ * @param {'up'|'down'} direction
+ */
+const moveDrawing = async (id, direction) => {
+  await playStore.moveDrawingLayer(id, direction)
+}
+
+/**
+ * Deletes a drawing with undo support.
+ * @param {string} id - The drawing ID.
+ */
+const deleteDrawing = async id => {
+  uiStore.setHoveredLayerItem(null)
+  await playStore.deleteDrawingWithUndo(id)
+}
+
+/**
+ * Returns a player to the bench from the Layers panel.
+ * @param {string} id - The player ID.
+ */
+const returnPlayer = async id => {
+  uiStore.setHoveredLayerItem(null)
+  await playStore.returnToBench('player', id)
 }
 </script>
 
@@ -423,6 +573,164 @@ const confirmReset = confirmed => {
 
 .confirm-btn--no {
   background-color: #ccc;
+}
+
+/* ── Tabbed navigation ── */
+.right-sidebar-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid #e0c9a6;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  background-color: #f0e6d2;
+  color: #7a4b00;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: #e0c9a6;
+  }
+
+  &.is-active {
+    background-color: #1e293b;
+    color: #e2e8f0;
+  }
+
+  .layers-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: #d9534f;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+}
+
+/* ── Layers tab ── */
+.layers-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.layers-empty {
+  padding: 8px;
+  font-size: 12px;
+  color: #a08860;
+  font-style: italic;
+  text-align: center;
+}
+
+.layers-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.layer-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background-color: #faf2e4;
+  transition: background-color 0.12s ease;
+  min-height: 26px;
+
+  &:hover {
+    background-color: #e0c9a6;
+  }
+
+  &.is-hovered {
+    background-color: #d4b890;
+    outline: 1px solid #1e293b;
+  }
+
+  .layer-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+  }
+
+  .layer-label {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 500;
+    color: #1e293b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .layer-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+}
+
+.layer-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background-color: transparent;
+  color: #1e293b;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.1s ease;
+
+  &:hover:not(:disabled) {
+    background-color: #d4b890;
+  }
+
+  &:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+.layer-btn--delete {
+  color: #d9534f;
+
+  &:hover:not(:disabled) {
+    background-color: #f5c2c2;
+  }
+}
+
+.layer-btn--return {
+  color: #1e293b;
+
+  &:hover {
+    background-color: #c4b4a0;
+  }
 }
 
 /* ── Right sidebar handle ── */

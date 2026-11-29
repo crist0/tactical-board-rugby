@@ -4,7 +4,8 @@
     :class="{
       'is-dragging': player.isDragging,
       'is-highlighted': isHighlighted,
-      'is-linked': isLinked
+      'is-linked': isLinked,
+      'is-layer-highlighted': isLayerHighlighted
     }"
     :style="{
       cursor: playerCursor,
@@ -12,7 +13,9 @@
       width: size ? size + 'px' : '100%',
       height: size ? size + 'px' : '100%',
       filter:
-        isHighlighted || isLinked ? 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))' : undefined
+        isHighlighted || isLinked || isLayerHighlighted
+          ? 'drop-shadow(0 0 8px rgba(59, 130, 246, 0.9))'
+          : undefined
     }"
     :aria-label="`Player ${player.team}${player.number}`"
     @dblclick="returnToBench"
@@ -32,6 +35,10 @@ const props = defineProps({
     required: true
   },
   isHighlighted: {
+    type: Boolean,
+    default: false
+  },
+  isLayerHighlighted: {
     type: Boolean,
     default: false
   },
@@ -86,6 +93,11 @@ const returnToBench = () => {
 
 .player-chip.is-highlighted {
   transform: scale(1.15);
+}
+
+.player-chip.is-layer-highlighted {
+  transform: scale(1.2);
+  border-color: #3b82f6;
 }
 
 .player-number {

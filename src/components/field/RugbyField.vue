@@ -47,6 +47,7 @@
                 v-if="item.type === 'player'"
                 :player="item"
                 :is-highlighted="item.id === highlightedPlayerId"
+                :is-layer-highlighted="isPlayerLayerHovered(item.id)"
                 :size="playerSizeInUnits.width"
               />
               <Ball
@@ -99,6 +100,18 @@ const playStore = usePlayStore()
 const historyStore = useHistoryStore()
 const drawingStore = useDrawingStore()
 const fieldRef = ref(null)
+
+/**
+ * Checks whether the given player ID matches the currently hovered
+ * layer item in the Layers tab for player type.
+ * @param {string} playerId
+ * @returns {boolean}
+ */
+const isPlayerLayerHovered = playerId => {
+  const item = uiStore.hoveredLayerItem
+  return item && item.type === 'player' && item.id === playerId
+}
+
 const svgRef = ref(null)
 const wrapperRef = ref(null)
 const cursorX = ref(null)

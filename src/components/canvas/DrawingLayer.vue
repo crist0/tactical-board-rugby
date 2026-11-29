@@ -28,6 +28,10 @@
       <filter id="text-shadow" x="-20%" y="-20%" width="140%" height="140%">
         <feDropShadow dx="2" dy="2" stdDeviation="2" flood-color="rgba(0,0,0,0.5)" />
       </filter>
+      <!-- Layer highlight glow for layers tab hover sync -->
+      <filter id="layer-highlight" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="rgba(59, 130, 246, 0.85)" />
+      </filter>
       <marker
         v-for="d in arrowheadDrawings"
         :key="`arrow-${d.id}`"
@@ -59,6 +63,7 @@
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
         :class="shapeHoverClass"
         :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
         :pointer-events="shapePointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -78,6 +83,7 @@
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
         :class="shapeHoverClass"
         :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
         :pointer-events="shapePointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -98,6 +104,7 @@
         :stroke-dasharray="getDashArray(d.strokeStyle)"
         :class="shapeHoverClass"
         :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
         :pointer-events="shapePointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -118,6 +125,7 @@
         :stroke-dasharray="getDashArray(d.strokeStyle)"
         :class="shapeHoverClass"
         :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
         :pointer-events="shapePointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -135,6 +143,7 @@
         :stroke-dasharray="getDashArray(d.strokeStyle)"
         :class="shapeHoverClass"
         :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
         :pointer-events="shapePointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -153,6 +162,7 @@
         :marker-end="d.withArrowhead ? `url(#arrow-${d.id})` : undefined"
         :class="shapeHoverClass"
         :style="shapeHoverStyles"
+        :filter="layerHighlightFilter(d)"
         :pointer-events="shapePointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -169,7 +179,7 @@
         :paint-order="d.hasBorder ? 'stroke fill' : undefined"
         :stroke="d.hasBorder ? (d.color === '#ffffff' ? '#000000' : '#ffffff') : undefined"
         :stroke-width="d.hasBorder ? 2 : undefined"
-        :filter="d.hasShadow ? 'url(#text-shadow)' : undefined"
+        :filter="textFilter(d)"
         :pointer-events="textPointerEvents"
         @mousedown.stop.prevent="onShapeMouseDown($event, d)"
         @click.stop="onShapeClick(d.id)"
@@ -285,10 +295,12 @@ import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { usePlayStore } from '@/stores/playStore'
 import { useDrawingStore } from '@/stores/drawingStore'
 import { useHistoryStore } from '@/stores/historyStore'
+import { useUiStore } from '@/stores/uiStore'
 
 const playStore = usePlayStore()
 const drawingStore = useDrawingStore()
 const historyStore = useHistoryStore()
+const uiStore = useUiStore()
 
 const svgGroupRef = ref(null)
 const isDrawing = ref(false)
@@ -346,6 +358,33 @@ const getDashArray = strokeStyle => {
   if (strokeStyle === 'dashed') return '12,12'
   if (strokeStyle === 'dotted') return '2,10'
   return '0' // solid
+}
+
+/**
+ * Returns the layer-highlight filter URL if the given drawing
+ * matches the currently hovered layer item in the Layers tab.
+ * @param {{ id: string }} d - A drawing object
+ * @returns {string|undefined}
+ */
+const layerHighlightFilter = d => {
+  const item = uiStore.hoveredLayerItem
+  if (item && item.type === 'drawing' && item.id === d.id) {
+    return 'url(#layer-highlight)'
+  }
+  return undefined
+}
+
+/**
+ * Returns the appropriate filter for text elements, combining shadow
+ * and/or layer highlight as needed.
+ * @param {{ id: string, hasShadow: boolean }} d - A text drawing object
+ * @returns {string|undefined}
+ */
+const textFilter = d => {
+  const highlightFilter = layerHighlightFilter(d)
+  if (highlightFilter) return highlightFilter
+  if (d.hasShadow) return 'url(#text-shadow)'
+  return undefined
 }
 
 /**

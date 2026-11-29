@@ -47,6 +47,25 @@ src/
 | **uiStore** | Panel visibility, zoomLevel (1.0-3.0), pan, showGrid, playerSize. |
 | **drawingStore** | Drawing tool configuration (activeTool, stroke, text). |
 | **historyStore** | Undo/Redo stacks (past[], future[]), MAX_HISTORY_LENGTH = 20. |
+
+## Task 8.17 — Tabbed `Bench | Layers` Panel in RightSidebar
+### New State in `uiStore.js`
+- `activeRightTab` — `'bench' | 'layers'` — switched via `setActiveRightTab(tab)`. Clears `hoveredLayerItem` on tab switch away from `layers`.
+- `hoveredLayerItem` — `{ type: 'drawing' | 'player', id: string | number } | null` — updated via `setHoveredLayerItem(item)`.
+
+### New Actions in `playStore.js`
+- `moveDrawingLayer(drawingId, direction)` — swaps a drawing with its neighbor in `drawings[]` for z‑index reorder. `direction='up'` = higher array index (renders on top). Records undo + auto‑save.
+- `deleteDrawingWithUndo(drawingId)` — wraps `removeDrawing()` with explicit `historyStore.saveState()` before removal.
+
+### RightSidebar Layers Tab
+- **Drawings section** — reverse‑iterated `drawings[]` so topmost SVG layer appears first. Each row: color swatch, type label, move‑up/‑down/delete buttons.
+- **On‑Field Players section** — sorted Team A → Team B, asc. jersey number. Each row: team‑color dot, label, return‑to‑bench button.
+- **Row hover** → `uiStore.setHoveredLayerItem({ type, id })` on mouseenter, `clearHoveredLayerItem` on mouseleave.
+- **Deletion/return** clears `hoveredLayerItem`.
+
+### Canvas Highlight Sync
+- `DrawingLayer.vue`: When `uiStore.hoveredLayerItem` matches a drawing, applies `filter: url(#layer-highlight)` (blue `feDropShadow` glow).
+- `Player.vue`: When `uiStore.hoveredLayerItem` matches a player ID, applies `.is-layer-highlighted` class (blue border + scale + blue drop‑shadow).
 ## Work Protocol (Efficiency & Precision)
 1. **Plan Phase:** Before coding, present a plan of steps. If the task affects the database or animation logic, ask for explicit confirmation.
 2. **Act Phase:** Implement code following the approved plan. Do not make changes outside the scope of the current task.

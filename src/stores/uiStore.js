@@ -13,7 +13,11 @@ export const useUiStore = defineStore('ui', {
     zoomStep: 0.25,
     panX: 0,
     panY: 0,
-    isDragging: false
+    isDragging: false,
+    /** @type {'bench'|'layers'} Active tab in the right sidebar */
+    activeRightTab: 'bench',
+    /** @type {{ type: 'drawing'|'player', id: string|number }|null} Hovered item in the Layers tab */
+    hoveredLayerItem: null
   }),
   actions: {
     /**
@@ -27,6 +31,24 @@ export const useUiStore = defineStore('ui', {
      */
     toggleRightSidebar() {
       this.isRightSidebarOpen = !this.isRightSidebarOpen
+    },
+    /**
+     * Sets the active tab in the right sidebar.
+     * Clears the hovered layer item when switching away from the Layers tab.
+     * @param {'bench'|'layers'} tab
+     */
+    setActiveRightTab(tab) {
+      this.activeRightTab = tab
+      if (tab !== 'layers') {
+        this.hoveredLayerItem = null
+      }
+    },
+    /**
+     * Sets the currently hovered layer item for pitch highlight sync.
+     * @param {{ type: 'drawing'|'player', id: string|number }|null} item
+     */
+    setHoveredLayerItem(item) {
+      this.hoveredLayerItem = item
     },
     /**
      * Toggles the visibility of the timeline.
