@@ -30,12 +30,31 @@
             :key="item.id"
             :width="item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits"
             :height="item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits"
-            :x="item.x - (item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits) / 2"
-            :y="item.y - (item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits) / 2"
+            :x="
+              item.x -
+              (item.type === 'ball' ? ballWidth * uiStore.playerSize : elementSizeUnits) / 2
+            "
+            :y="
+              item.y -
+              (item.type === 'ball' ? ballHeight * uiStore.playerSize : elementSizeUnits) / 2
+            "
           >
-            <div class="field-element-wrapper" @mousedown.stop.prevent="startElementDrag($event, item, item.type)">
-              <Player v-if="item.type === 'player'" :player="item" :is-highlighted="item.id === highlightedPlayerId" :size="playerSizeInUnits.width" />
-              <Ball v-else :ball="item" :width="ballSizeInUnits.width" :height="ballSizeInUnits.height" />
+            <div
+              class="field-element-wrapper"
+              @mousedown.stop.prevent="startElementDrag($event, item, item.type)"
+            >
+              <Player
+                v-if="item.type === 'player'"
+                :player="item"
+                :is-highlighted="item.id === highlightedPlayerId"
+                :size="playerSizeInUnits.width"
+              />
+              <Ball
+                v-else
+                :ball="item"
+                :width="ballSizeInUnits.width"
+                :height="ballSizeInUnits.height"
+              />
             </div>
           </foreignObject>
         </g>
@@ -63,30 +82,30 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import FieldLines from '@/components/field/FieldLines.vue';
-import FieldGrid from '@/components/field/FieldGrid.vue';
-import DrawingLayer from '@/components/canvas/DrawingLayer.vue';
-import FloatingTextEditor from '@/components/canvas/FloatingTextEditor.vue';
-import Player from '@/components/players/Player.vue';
-import Ball from '@/components/ball/Ball.vue';
-import { usePlayStore } from '@/stores/playStore';
-import { useUiStore } from '@/stores/uiStore';
-import { useHistoryStore } from '@/stores/historyStore';
-import { useDrawingStore } from '@/stores/drawingStore';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import FieldLines from '@/components/field/FieldLines.vue'
+import FieldGrid from '@/components/field/FieldGrid.vue'
+import DrawingLayer from '@/components/canvas/DrawingLayer.vue'
+import FloatingTextEditor from '@/components/canvas/FloatingTextEditor.vue'
+import Player from '@/components/players/Player.vue'
+import Ball from '@/components/ball/Ball.vue'
+import { usePlayStore } from '@/stores/playStore'
+import { useUiStore } from '@/stores/uiStore'
+import { useHistoryStore } from '@/stores/historyStore'
+import { useDrawingStore } from '@/stores/drawingStore'
 
-const uiStore = useUiStore();
-const playStore = usePlayStore();
-const historyStore = useHistoryStore();
-const drawingStore = useDrawingStore();
-const fieldRef = ref(null);
-const svgRef = ref(null);
-const wrapperRef = ref(null);
-const cursorX = ref(null);
-const cursorY = ref(null);
-const draggedElement = ref(null);
-const dragOffset = ref({ x: 0, y: 0 });
-const highlightedPlayerId = ref(null);
+const uiStore = useUiStore()
+const playStore = usePlayStore()
+const historyStore = useHistoryStore()
+const drawingStore = useDrawingStore()
+const fieldRef = ref(null)
+const svgRef = ref(null)
+const wrapperRef = ref(null)
+const cursorX = ref(null)
+const cursorY = ref(null)
+const draggedElement = ref(null)
+const dragOffset = ref({ x: 0, y: 0 })
+const highlightedPlayerId = ref(null)
 
 /**
  * Reactive state for the centered text editor modal.
@@ -116,69 +135,69 @@ const editingText = reactive({
   hasShadow: false,
   hasBorder: false,
   textAlign: 'center',
-  visible: false,
-});
+  visible: false
+})
 
 /**
  * Returns true when the floating text editor should be visible.
  * @returns {boolean}
  */
-const isTextEditorVisible = computed(() => editingText.visible);
+const isTextEditorVisible = computed(() => editingText.visible)
 
 /**
  * Generates a simple unique ID for each drawing.
  * @returns {string}
  */
-const generateId = () => `drawing_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+const generateId = () => `drawing_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
 
 /**
  * @returns {number} The base element size in SVG units (applies to players).
  */
-const elementSizeUnits = computed(() => uiStore.playerSize * 10);
+const elementSizeUnits = computed(() => uiStore.playerSize * 10)
 
 /**
  * Base ball width (before playerSize scaling) in SVG units.
  * @type {number}
  */
-const ballWidth = 10 / 1.5;
+const ballWidth = 10 / 1.5
 
 /**
  * Base ball height (before playerSize scaling) in SVG units.
  * @type {number}
  */
-const ballHeight = 10;
+const ballHeight = 10
 
 /**
  * @returns {{width: number, height: number}} The player size in SVG units.
  */
 const playerSizeInUnits = computed(() => {
-  const size = elementSizeUnits.value;
+  const size = elementSizeUnits.value
   return {
     width: size,
-    height: size,
-  };
-});
+    height: size
+  }
+})
 
 /**
  * @returns {{width: number, height: number}} The ball size in SVG units.
  */
 const ballSizeInUnits = computed(() => {
-  const height = elementSizeUnits.value;
+  const height = elementSizeUnits.value
   return {
     width: ballWidth * uiStore.playerSize,
-    height,
-  };
-});
+    height
+  }
+})
 
 /**
  * @returns {Array} The players on the field.
  */
-const fieldPlayers = computed(() => playStore.players.filter((player) => player.location === 'field'));
+const fieldPlayers = computed(() => playStore.players.filter(player => player.location === 'field'))
 
 /**
  * @returns {object|null} The ball if it is on the field, otherwise null.
  */
-const fieldBall = computed(() => (playStore.ball.location === 'field' ? playStore.ball : null));
+const fieldBall = computed(() => (playStore.ball.location === 'field' ? playStore.ball : null))
 
 /**
  * Returns an array of all field elements (players + ball) sorted by rendering order.
@@ -192,62 +211,62 @@ const fieldBall = computed(() => (playStore.ball.location === 'field' ? playStor
  * @returns {Array<{type: 'player' | 'ball'}>}
  */
 const sortedElements = computed(() => {
-  const players = fieldPlayers.value.map((player) => ({ ...player, type: 'player' }));
+  const players = fieldPlayers.value.map(player => ({ ...player, type: 'player' }))
 
   // Sort by lastMovedTimestamp ascending (oldest first → bottom, newest last → top)
-  players.sort((a, b) => (a.lastMovedTimestamp || 0) - (b.lastMovedTimestamp || 0));
+  players.sort((a, b) => (a.lastMovedTimestamp || 0) - (b.lastMovedTimestamp || 0))
 
   // Move the linked (carrier) player to the penultimate position (right before the ball)
-  const linkedPlayerId = playStore.ball.linkedTo;
+  const linkedPlayerId = playStore.ball.linkedTo
   if (linkedPlayerId) {
-    const linkedIndex = players.findIndex((p) => p.id === linkedPlayerId);
+    const linkedIndex = players.findIndex(p => p.id === linkedPlayerId)
     if (linkedIndex !== -1) {
-      const [linkedPlayer] = players.splice(linkedIndex, 1);
-      players.push(linkedPlayer);
+      const [linkedPlayer] = players.splice(linkedIndex, 1)
+      players.push(linkedPlayer)
     }
   }
 
   // Append the ball as the very last element (top of the Z-axis)
   if (fieldBall.value) {
-    return [...players, { ...fieldBall.value, type: 'ball' }];
+    return [...players, { ...fieldBall.value, type: 'ball' }]
   }
 
-  return players;
-});
+  return players
+})
 
 /**
  * Converts mouse event coordinates to SVG coordinates.
  * @param {MouseEvent} event The mouse event.
  * @returns {DOMPoint|null} The SVG point or null if it cannot be calculated.
  */
-const getSvgPointFromEvent = (event) => {
-  const svg = svgRef.value;
-  const ctm = svg?.getScreenCTM?.();
+const getSvgPointFromEvent = event => {
+  const svg = svgRef.value
+  const ctm = svg?.getScreenCTM?.()
   if (!svg || !ctm) {
-    return null;
+    return null
   }
 
-  const point = svg.createSVGPoint();
-  point.x = event.clientX;
-  point.y = event.clientY;
-  return point.matrixTransform(ctm.inverse());
-};
+  const point = svg.createSVGPoint()
+  point.x = event.clientX
+  point.y = event.clientY
+  return point.matrixTransform(ctm.inverse())
+}
 
 /**
  * Calculates the maximum pan bounds based on the zoom level.
  * @returns {{maxPanX: number, maxPanY: number}} The maximum pan bounds.
  */
 const getMaxPanBounds = () => {
-  const el = fieldRef.value;
+  const el = fieldRef.value
   if (!el) {
-    return { maxPanX: 0, maxPanY: 0 };
+    return { maxPanX: 0, maxPanY: 0 }
   }
 
-  const { clientWidth, clientHeight } = el;
-  const maxPanX = Math.max((clientWidth * uiStore.zoomLevel - clientWidth) / 2, 0);
-  const maxPanY = Math.max((clientHeight * uiStore.zoomLevel - clientHeight) / 2, 0);
-  return { maxPanX, maxPanY };
-};
+  const { clientWidth, clientHeight } = el
+  const maxPanX = Math.max((clientWidth * uiStore.zoomLevel - clientWidth) / 2, 0)
+  const maxPanY = Math.max((clientHeight * uiStore.zoomLevel - clientHeight) / 2, 0)
+  return { maxPanX, maxPanY }
+}
 
 /**
  * Clamps the pan values within the allowed bounds.
@@ -257,15 +276,15 @@ const getMaxPanBounds = () => {
  */
 const clampPan = (x, y) => {
   if (uiStore.zoomLevel <= 1) {
-    return { x: 0, y: 0 };
+    return { x: 0, y: 0 }
   }
 
-  const { maxPanX, maxPanY } = getMaxPanBounds();
+  const { maxPanX, maxPanY } = getMaxPanBounds()
   return {
     x: Math.min(Math.max(x, -maxPanX), maxPanX),
-    y: Math.min(Math.max(y, -maxPanY), maxPanY),
-  };
-};
+    y: Math.min(Math.max(y, -maxPanY), maxPanY)
+  }
+}
 
 /**
  * Clamps the element position within the SVG viewbox.
@@ -275,161 +294,167 @@ const clampPan = (x, y) => {
  * @returns {{x: number, y: number}} The clamped element position.
  */
 const clampElementPosition = (x, y, itemType) => {
-  const svg = svgRef.value;
+  const svg = svgRef.value
   if (!svg) {
-    return { x, y };
+    return { x, y }
   }
-  const viewBox = svg.viewBox.baseVal;
+  const viewBox = svg.viewBox.baseVal
 
-  const itemSize = itemType === 'player' ? playerSizeInUnits.value : ballSizeInUnits.value;
-  const halfWidth = itemSize.width / 2;
-  const halfHeight = itemSize.height / 2;
+  const itemSize = itemType === 'player' ? playerSizeInUnits.value : ballSizeInUnits.value
+  const halfWidth = itemSize.width / 2
+  const halfHeight = itemSize.height / 2
 
-  const clampedX = Math.max(viewBox.x + halfWidth, Math.min(x, viewBox.x + viewBox.width - halfWidth));
-  const clampedY = Math.max(viewBox.y + halfHeight, Math.min(y, viewBox.y + viewBox.height - halfHeight));
+  const clampedX = Math.max(
+    viewBox.x + halfWidth,
+    Math.min(x, viewBox.x + viewBox.width - halfWidth)
+  )
+  const clampedY = Math.max(
+    viewBox.y + halfHeight,
+    Math.min(y, viewBox.y + viewBox.height - halfHeight)
+  )
 
-  return { x: clampedX, y: clampedY };
-};
+  return { x: clampedX, y: clampedY }
+}
 
 /**
  * Handles the mouse down event on the SVG.
  * @param {MouseEvent} event The mouse down event.
  */
-const handleMouseDown = (event) => {
+const handleMouseDown = event => {
   if (uiStore.zoomLevel <= 1) {
-    uiStore.isDragging = false;
-    uiStore.setPan(0, 0);
-    return;
+    uiStore.isDragging = false
+    uiStore.setPan(0, 0)
+    return
   }
 
-  uiStore.isDragging = true;
-};
+  uiStore.isDragging = true
+}
 
 /**
  * Handles the mouse move event on the field wrapper.
  * @param {MouseEvent} event The mouse move event.
  */
-const handleMouseMove = (event) => {
-  const svgP = getSvgPointFromEvent(event);
+const handleMouseMove = event => {
+  const svgP = getSvgPointFromEvent(event)
   if (svgP) {
     if (svgP.x < 120 || svgP.x > 1120 || svgP.y < 20 || svgP.y > 720) {
-      cursorX.value = null;
-      cursorY.value = null;
+      cursorX.value = null
+      cursorY.value = null
     } else {
-      cursorX.value = ((svgP.x - 120) / 10).toFixed(1);
-      cursorY.value = ((svgP.y - 20) / 10).toFixed(1);
+      cursorX.value = ((svgP.x - 120) / 10).toFixed(1)
+      cursorY.value = ((svgP.y - 20) / 10).toFixed(1)
     }
   } else {
-    cursorX.value = null;
-    cursorY.value = null;
+    cursorX.value = null
+    cursorY.value = null
   }
 
   if (draggedElement.value) {
-    return;
+    return
   }
 
   if (!uiStore.isDragging || uiStore.zoomLevel <= 1) {
-    return;
+    return
   }
 
-  const nextX = uiStore.panX + event.movementX;
-  const nextY = uiStore.panY + event.movementY;
-  const clamped = clampPan(nextX, nextY);
-  uiStore.setPan(clamped.x, clamped.y);
-};
+  const nextX = uiStore.panX + event.movementX
+  const nextY = uiStore.panY + event.movementY
+  const clamped = clampPan(nextX, nextY)
+  uiStore.setPan(clamped.x, clamped.y)
+}
 
 /**
  * Handles the mouse up event.
  */
 const handleMouseUp = () => {
-  uiStore.isDragging = false;
+  uiStore.isDragging = false
   if (draggedElement.value) {
-    playStore.setDragging(draggedElement.value.type, draggedElement.value.id, false);
+    playStore.setDragging(draggedElement.value.type, draggedElement.value.id, false)
 
     // If the ball was being dragged and there's a highlighted player, link the ball
     if (draggedElement.value.type === 'ball' && highlightedPlayerId.value) {
-      playStore.linkBallToPlayer(highlightedPlayerId.value);
+      playStore.linkBallToPlayer(highlightedPlayerId.value)
     }
   }
-  highlightedPlayerId.value = null;
-  draggedElement.value = null;
-};
+  highlightedPlayerId.value = null
+  draggedElement.value = null
+}
 
 /**
  * Handles the mouse leave event.
  */
 const handleMouseLeave = () => {
-  uiStore.isDragging = false;
-  cursorX.value = null;
-  cursorY.value = null;
-  highlightedPlayerId.value = null;
-};
+  uiStore.isDragging = false
+  cursorX.value = null
+  cursorY.value = null
+  highlightedPlayerId.value = null
+}
 
 /**
  * Handles the wheel event for zooming.
  * @param {WheelEvent} event The wheel event.
  */
-const handleWheel = (event) => {
+const handleWheel = event => {
   if (event.deltaY === 0) {
-    return;
+    return
   }
 
-  const z0 = uiStore.zoomLevel;
-  const panX0 = uiStore.panX;
-  const panY0 = uiStore.panY;
-  const el = fieldRef.value;
+  const z0 = uiStore.zoomLevel
+  const panX0 = uiStore.panX
+  const panY0 = uiStore.panY
+  const el = fieldRef.value
   if (!el) {
-    return;
+    return
   }
 
   // Measure before zoom changes so center matches current scale.
-  const rect = el.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
+  const rect = el.getBoundingClientRect()
+  const cx = rect.left + rect.width / 2
+  const cy = rect.top + rect.height / 2
 
   if (event.deltaY < 0) {
-    uiStore.zoomIn();
+    uiStore.zoomIn()
   } else {
-    uiStore.zoomOut();
+    uiStore.zoomOut()
   }
 
-  const z1 = uiStore.zoomLevel;
+  const z1 = uiStore.zoomLevel
   if (z1 === z0) {
-    return;
+    return
   }
 
-  const ratio = z1 / z0;
-  const dx = (event.clientX - cx) * (1 - ratio);
-  const dy = (event.clientY - cy) * (1 - ratio);
-  const clamped = clampPan(panX0 + dx, panY0 + dy);
-  uiStore.setPan(clamped.x, clamped.y);
-};
+  const ratio = z1 / z0
+  const dx = (event.clientX - cx) * (1 - ratio)
+  const dy = (event.clientY - cy) * (1 - ratio)
+  const clamped = clampPan(panX0 + dx, panY0 + dy)
+  uiStore.setPan(clamped.x, clamped.y)
+}
 
 /**
  * Handles the drop event for moving items.
  * @param {DragEvent} event The drop event.
  */
-const handleDrop = (event) => {
-  const payload = event.dataTransfer?.getData('text/plain');
+const handleDrop = event => {
+  const payload = event.dataTransfer?.getData('text/plain')
   if (!payload) {
-    return;
+    return
   }
 
-  let parsed;
+  let parsed
   try {
-    parsed = JSON.parse(payload);
+    parsed = JSON.parse(payload)
   } catch {
-    return;
+    return
   }
 
-  const svgP = getSvgPointFromEvent(event);
+  const svgP = getSvgPointFromEvent(event)
   if (!svgP || !parsed?.id || !parsed?.type) {
-    return;
+    return
   }
 
-  const clamped = clampElementPosition(svgP.x, svgP.y, parsed.type);
-  playStore.moveItemToField(parsed.type, parsed.id, clamped.x, clamped.y);
-};
+  const clamped = clampElementPosition(svgP.x, svgP.y, parsed.type)
+  playStore.moveItemToField(parsed.type, parsed.id, clamped.x, clamped.y)
+}
 
 /**
  * Finds the nearest player to a given position.
@@ -439,23 +464,23 @@ const handleDrop = (event) => {
  * @returns {object|null} The closest player within range, or null.
  */
 const findNearestPlayer = (x, y) => {
-  const radius = playerSizeInUnits.value.width / 2;
-  let closest = null;
-  let closestDistance = Infinity;
+  const radius = playerSizeInUnits.value.width / 2
+  let closest = null
+  let closestDistance = Infinity
 
   for (const player of fieldPlayers.value) {
-    const dx = x - player.x;
-    const dy = y - player.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const dx = x - player.x
+    const dy = y - player.y
+    const distance = Math.sqrt(dx * dx + dy * dy)
 
     if (distance < radius && distance < closestDistance) {
-      closest = player;
-      closestDistance = distance;
+      closest = player
+      closestDistance = distance
     }
   }
 
-  return closest;
-};
+  return closest
+}
 
 /**
  * Starts dragging an element.
@@ -464,70 +489,70 @@ const findNearestPlayer = (x, y) => {
  * @param {string} type The type of the item ('player' or 'ball').
  */
 const startElementDrag = (event, item, type) => {
-  const svgP = getSvgPointFromEvent(event);
+  const svgP = getSvgPointFromEvent(event)
   if (!svgP) {
-    return;
+    return
   }
 
   dragOffset.value = {
     x: svgP.x - item.x,
-    y: svgP.y - item.y,
-  };
+    y: svgP.y - item.y
+  }
   draggedElement.value = {
     id: item.id,
-    type,
-  };
-  playStore.setDragging(type, item.id, true);
-};
+    type
+  }
+  playStore.setDragging(type, item.id, true)
+}
 
 /**
  * Handles the global mouse move event for dragging elements.
  * @param {MouseEvent} event The mouse move event.
  */
-const handleGlobalMouseMove = (event) => {
+const handleGlobalMouseMove = event => {
   if (!draggedElement.value) {
-    return;
+    return
   }
 
-  const svgP = getSvgPointFromEvent(event);
+  const svgP = getSvgPointFromEvent(event)
   if (!svgP) {
-    return;
+    return
   }
 
-  const newX = svgP.x - dragOffset.value.x;
-  const newY = svgP.y - dragOffset.value.y;
+  const newX = svgP.x - dragOffset.value.x
+  const newY = svgP.y - dragOffset.value.y
 
-  const clamped = clampElementPosition(newX, newY, draggedElement.value.type);
+  const clamped = clampElementPosition(newX, newY, draggedElement.value.type)
 
   playStore.updateItemPosition(
     draggedElement.value.type,
     draggedElement.value.id,
     clamped.x,
     clamped.y
-  );
+  )
 
   // If dragging the ball, run proximity detection
   if (draggedElement.value.type === 'ball') {
-    const nearest = findNearestPlayer(clamped.x, clamped.y);
-    highlightedPlayerId.value = nearest ? nearest.id : null;
+    const nearest = findNearestPlayer(clamped.x, clamped.y)
+    highlightedPlayerId.value = nearest ? nearest.id : null
   }
-};
+}
 
 /**
  * Handles the global mouse up event to stop dragging.
  */
 const handleGlobalMouseUp = () => {
   if (draggedElement.value) {
-    playStore.setDragging(draggedElement.value.type, draggedElement.value.id, false);
+    playStore.setDragging(draggedElement.value.type, draggedElement.value.id, false)
 
     // If the ball was being dragged and there's a highlighted player, link the ball
     if (draggedElement.value.type === 'ball' && highlightedPlayerId.value) {
-      playStore.linkBallToPlayer(highlightedPlayerId.value);
+      playStore.linkBallToPlayer(highlightedPlayerId.value)
     }
   }
-  highlightedPlayerId.value = null;
-  draggedElement.value = null;
-};
+  highlightedPlayerId.value = null
+  draggedElement.value = null
+}
 
 /**
  * Computes the SVG coordinates (x, y) of the center of the currently visible
@@ -536,25 +561,25 @@ const handleGlobalMouseUp = () => {
  * @returns {{ x: number, y: number }}
  */
 const computeVisiblePitchCenter = () => {
-  const wrapper = wrapperRef.value;
-  const svg = svgRef.value;
-  if (!wrapper || !svg) return { x: 620, y: 370 };
+  const wrapper = wrapperRef.value
+  const svg = svgRef.value
+  if (!wrapper || !svg) return { x: 620, y: 370 }
 
-  const rect = wrapper.getBoundingClientRect();
-  const centerX = rect.left + rect.width / 2;
-  const centerY = rect.top + rect.height / 2;
+  const rect = wrapper.getBoundingClientRect()
+  const centerX = rect.left + rect.width / 2
+  const centerY = rect.top + rect.height / 2
 
-  const ctm = svg.getScreenCTM();
-  if (!ctm) return { x: 620, y: 370 };
+  const ctm = svg.getScreenCTM()
+  if (!ctm) return { x: 620, y: 370 }
 
-  const pt = new DOMPoint(centerX, centerY);
-  const svgPt = pt.matrixTransform(ctm.inverse());
+  const pt = new DOMPoint(centerX, centerY)
+  const svgPt = pt.matrixTransform(ctm.inverse())
 
   return {
     x: Math.max(0, Math.min(1240, svgPt.x)),
-    y: Math.max(0, Math.min(740, svgPt.y)),
-  };
-};
+    y: Math.max(0, Math.min(740, svgPt.y))
+  }
+}
 
 /**
  * Opens the centered text editor modal.
@@ -564,44 +589,44 @@ const computeVisiblePitchCenter = () => {
  *   and will update in-place on confirm.
  * @param {{ id: string|null, x: number, y: number, content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean } | null} payload
  */
-const openTextEditor = (payload) => {
+const openTextEditor = payload => {
   if (payload === null) {
     // Create mode: use drawingStore defaults
-    editingText.id = null;
-    editingText.mode = 'create';
-    editingText.content = '';
-    editingText.fontSize = drawingStore.fontSize;
-    editingText.color = drawingStore.strokeColor;
-    editingText.hasShadow = drawingStore.hasShadow;
-    editingText.hasBorder = drawingStore.hasBorder;
-    editingText.textAlign = drawingStore.textAlign;
-    editingText.visible = true;
+    editingText.id = null
+    editingText.mode = 'create'
+    editingText.content = ''
+    editingText.fontSize = drawingStore.fontSize
+    editingText.color = drawingStore.strokeColor
+    editingText.hasShadow = drawingStore.hasShadow
+    editingText.hasBorder = drawingStore.hasBorder
+    editingText.textAlign = drawingStore.textAlign
+    editingText.visible = true
   } else if (payload.id) {
     // Edit mode: pre-populate with existing drawing data
-    editingText.id = payload.id;
-    editingText.mode = 'edit';
-    editingText.x = payload.x;
-    editingText.y = payload.y;
-    editingText.content = payload.content;
-    editingText.fontSize = payload.fontSize;
-    editingText.color = payload.color;
-    editingText.hasShadow = payload.hasShadow;
-    editingText.hasBorder = payload.hasBorder;
-    editingText.textAlign = payload.textAlign || 'center';
-    editingText.visible = true;
+    editingText.id = payload.id
+    editingText.mode = 'edit'
+    editingText.x = payload.x
+    editingText.y = payload.y
+    editingText.content = payload.content
+    editingText.fontSize = payload.fontSize
+    editingText.color = payload.color
+    editingText.hasShadow = payload.hasShadow
+    editingText.hasBorder = payload.hasBorder
+    editingText.textAlign = payload.textAlign || 'center'
+    editingText.visible = true
   } else {
     // Also create mode (from DrawingLayer single-click)
-    editingText.id = null;
-    editingText.mode = 'create';
-    editingText.content = '';
-    editingText.fontSize = drawingStore.fontSize;
-    editingText.color = drawingStore.strokeColor;
-    editingText.hasShadow = drawingStore.hasShadow;
-    editingText.hasBorder = drawingStore.hasBorder;
-    editingText.textAlign = drawingStore.textAlign;
-    editingText.visible = true;
+    editingText.id = null
+    editingText.mode = 'create'
+    editingText.content = ''
+    editingText.fontSize = drawingStore.fontSize
+    editingText.color = drawingStore.strokeColor
+    editingText.hasShadow = drawingStore.hasShadow
+    editingText.hasBorder = drawingStore.hasBorder
+    editingText.textAlign = drawingStore.textAlign
+    editingText.visible = true
   }
-};
+}
 
 /**
  * Handles the 'confirm' event from FloatingTextEditor.
@@ -611,22 +636,22 @@ const openTextEditor = (payload) => {
  * text + styles, then auto-returns to cursor tool.
  * @param {{ content: string, fontSize: number, color: string, hasShadow: boolean, hasBorder: boolean }} result
  */
-const onTextEditorConfirm = async (result) => {
+const onTextEditorConfirm = async result => {
   if (editingText.id) {
     // Editing existing text — update in-place with new content & styles
-    await historyStore.saveState();
+    await historyStore.saveState()
     await playStore.updateDrawing(editingText.id, {
       content: result.content,
       fontSize: result.fontSize,
       color: result.color,
       hasShadow: result.hasShadow,
       hasBorder: result.hasBorder,
-      textAlign: result.textAlign,
-    });
+      textAlign: result.textAlign
+    })
   } else {
     // Creating new text — place at visible pitch center
-    const center = computeVisiblePitchCenter();
-    const id = generateId();
+    const center = computeVisiblePitchCenter()
+    const id = generateId()
     const drawing = {
       id,
       type: 'text',
@@ -637,25 +662,25 @@ const onTextEditorConfirm = async (result) => {
       color: result.color,
       hasShadow: result.hasShadow,
       hasBorder: result.hasBorder,
-      textAlign: result.textAlign,
-    };
-    await historyStore.saveState();
-    await playStore.addDrawing(drawing);
+      textAlign: result.textAlign
+    }
+    await historyStore.saveState()
+    await playStore.addDrawing(drawing)
   }
-  editingText.visible = false;
+  editingText.visible = false
   // Auto-return to cursor tool so user can drag/reposition immediately
-  drawingStore.setTool('cursor');
-};
+  drawingStore.setTool('cursor')
+}
 
 /**
  * Handles the 'cancel' event from FloatingTextEditor.
  * Closes the modal and auto-returns to cursor tool.
  */
 const onTextEditorCancel = () => {
-  editingText.visible = false;
+  editingText.visible = false
   // Auto-return to cursor tool
-  drawingStore.setTool('cursor');
-};
+  drawingStore.setTool('cursor')
+}
 
 /**
  * SVG data-URI pencil cursor with hotspot at the pencil tip (12, 24)
@@ -663,7 +688,7 @@ const onTextEditorCancel = () => {
  * @type {string}
  */
 const pencilCursor =
-  'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%2712%27%20height%3D%2716%27%20rx%3D%271%27%20fill%3D%27%23daa520%27%2F%3E%3Cpolygon%20points%3D%276%2C18%2012%2C24%2018%2C18%27%20fill%3D%27%23555%27%2F%3E%3C%2Fsvg%3E") 12 24, crosshair';
+  'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%2712%27%20height%3D%2716%27%20rx%3D%271%27%20fill%3D%27%23daa520%27%2F%3E%3Cpolygon%20points%3D%276%2C18%2012%2C24%2018%2C18%27%20fill%3D%27%23555%27%2F%3E%3C%2Fsvg%3E") 12 24, crosshair'
 
 /**
  * SVG data-URI eraser cursor: minus (`-`) sign inside a dark badge with
@@ -671,7 +696,7 @@ const pencilCursor =
  * @type {string}
  */
 const eraserCursor =
-  'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%2710%27%20fill%3D%27%231e293b%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%271.5%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2710%27%20width%3D%2710%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E") 12 12, not-allowed';
+  'url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2724%27%20height%3D%2724%27%20viewBox%3D%270%200%2024%2024%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%2710%27%20fill%3D%27%231e293b%27%20stroke%3D%27%23ffffff%27%20stroke-width%3D%271.5%27%2F%3E%3Crect%20x%3D%277%27%20y%3D%2710%27%20width%3D%2710%27%20height%3D%274%27%20rx%3D%271%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E") 12 12, not-allowed'
 
 /**
  * @returns {string} The cursor style for the field, based on active tool.
@@ -688,72 +713,72 @@ const eraserCursor =
  * | others      | default                           |
  */
 const fieldCursor = computed(() => {
-  const tool = drawingStore.activeTool;
+  const tool = drawingStore.activeTool
 
   switch (tool) {
     case 'cursor':
     case 'move':
-      return 'move';
+      return 'move'
 
     case 'pencil':
-      return pencilCursor;
+      return pencilCursor
 
     case 'line':
     case 'curve':
     case 'rectangle':
     case 'circle':
     case 'triangle':
-      return 'crosshair';
+      return 'crosshair'
 
     case 'eraser':
-      return eraserCursor;
+      return eraserCursor
 
     case 'text':
     default:
-      return 'default';
+      return 'default'
   }
-});
+})
 
 /**
  * @returns {object} The styles for the field element.
  */
 const fieldStyles = computed(() => ({
   transform: `translate(${uiStore.panX}px, ${uiStore.panY}px) scale(${uiStore.zoomLevel})`,
-  cursor: fieldCursor.value,
-}));
+  cursor: fieldCursor.value
+}))
 
 watch(
   () => uiStore.zoomLevel,
   () => {
-    const clamped = clampPan(uiStore.panX, uiStore.panY);
-    uiStore.setPan(clamped.x, clamped.y);
+    const clamped = clampPan(uiStore.panX, uiStore.panY)
+    uiStore.setPan(clamped.x, clamped.y)
 
     if (uiStore.zoomLevel <= 1) {
-      uiStore.isDragging = false;
+      uiStore.isDragging = false
     }
   }
-);
+)
 
 // Watch the active tool: when 'text' is selected, immediately open the
 // centered text editor modal in create mode with drawingStore defaults.
 watch(
   () => drawingStore.activeTool,
-  (newTool) => {
+  newTool => {
     if (newTool === 'text' && !editingText.visible) {
-      openTextEditor(null);
+      openTextEditor(null)
     }
-  },
-);
+  }
+)
 
 onMounted(() => {
-  window.addEventListener('mousemove', handleGlobalMouseMove);
-  window.addEventListener('mouseup', handleGlobalMouseUp);
-});
+  window.addEventListener('mousemove', handleGlobalMouseMove)
+  window.addEventListener('mouseup', handleGlobalMouseUp)
+})
 
 onBeforeUnmount(() => {
-  window.removeEventListener('mousemove', handleGlobalMouseMove);
-  window.removeEventListener('mouseup', handleGlobalMouseUp);
-});
+  window.removeEventListener('mousemove', handleGlobalMouseMove)
+  window.removeEventListener('mouseup', handleGlobalMouseUp)
+})
 </script>
 
 <style lang="scss" scoped>

@@ -1,99 +1,153 @@
 <template>
-  <div class="right-sidebar">
-    <section class="bench-section">
-      <div class="section-header">
-        <h3 class="section-title">Team A Bench</h3>
-        <input
-          type="color"
-          :value="playStore.teamAColor"
-          @input="updateTeamColor('A', $event.target.value)"
+  <aside class="right-sidebar-wrapper">
+    <div class="right-sidebar-inner">
+      <section class="bench-section">
+        <div class="section-header">
+          <h3 class="section-title">Team A Bench</h3>
+          <input
+            type="color"
+            :value="playStore.teamAColor"
+            @input="updateTeamColor('A', $event.target.value)"
+          />
+        </div>
+        <div class="bench-grid">
+          <div
+            v-for="player in teamAPlayers"
+            :key="player.id"
+            :class="[
+              'bench-item',
+              'bench-item--player',
+              { 'is-ghost': player.location === 'field' }
+            ]"
+            :draggable="player.location !== 'field'"
+            @dragstart="handleDragStart($event, player, 'player')"
+            @dblclick="handleDoubleClick(player, 'player')"
+          >
+            <Player :player="player" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bench-section">
+        <div class="section-header">
+          <h3 class="section-title">Team B Bench</h3>
+          <input
+            type="color"
+            :value="playStore.teamBColor"
+            @input="updateTeamColor('B', $event.target.value)"
+          />
+        </div>
+        <div class="bench-grid">
+          <div
+            v-for="player in teamBPlayers"
+            :key="player.id"
+            :class="[
+              'bench-item',
+              'bench-item--player',
+              { 'is-ghost': player.location === 'field' }
+            ]"
+            :draggable="player.location !== 'field'"
+            @dragstart="handleDragStart($event, player, 'player')"
+            @dblclick="handleDoubleClick(player, 'player')"
+          >
+            <Player :player="player" />
+          </div>
+        </div>
+      </section>
+
+      <section class="bench-section">
+        <h3 class="section-title">Ball</h3>
+        <div class="ball-slot">
+          <div
+            :class="[
+              'bench-item',
+              'bench-item--ball',
+              { 'is-ghost': playStore.ball.location === 'field' }
+            ]"
+            :draggable="playStore.ball.location !== 'field'"
+            @dragstart="handleDragStart($event, playStore.ball, 'ball')"
+            @dblclick="handleDoubleClick(playStore.ball, 'ball')"
+          >
+            <Ball :ball="playStore.ball" />
+          </div>
+        </div>
+      </section>
+
+      <section class="reset-section">
+        <div v-if="showConfirmReset" class="reset-confirm">
+          <p>Are you sure?</p>
+          <button @click="confirmReset(true)" class="confirm-btn confirm-btn--yes">Yes</button>
+          <button @click="confirmReset(false)" class="confirm-btn confirm-btn--no">No</button>
+        </div>
+        <button v-else @click="handleResetClick" class="reset-btn">Reset Board</button>
+      </section>
+    </div>
+
+    <button
+      class="sidebar-handle sidebar-handle--right"
+      type="button"
+      :aria-label="uiStore.isRightSidebarOpen ? 'Close bench panel' : 'Open bench panel'"
+      :title="uiStore.isRightSidebarOpen ? 'Close bench panel' : 'Open bench panel'"
+      @click="uiStore.toggleRightSidebar"
+    >
+      <svg
+        v-if="uiStore.isRightSidebarOpen"
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <polyline
+          points="9 18 15 12 9 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         />
-      </div>
-      <div class="bench-grid">
-        <div
-          v-for="player in teamAPlayers"
-          :key="player.id"
-          :class="['bench-item', 'bench-item--player', { 'is-ghost': player.location === 'field' }]"
-          :draggable="player.location !== 'field'"
-          @dragstart="handleDragStart($event, player, 'player')"
-          @dblclick="handleDoubleClick(player, 'player')"
-        >
-          <Player :player="player" />
-        </div>
-      </div>
-    </section>
-
-    <section class="bench-section">
-      <div class="section-header">
-        <h3 class="section-title">Team B Bench</h3>
-        <input
-          type="color"
-          :value="playStore.teamBColor"
-          @input="updateTeamColor('B', $event.target.value)"
+      </svg>
+      <svg
+        v-else
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <polyline
+          points="15 18 9 12 15 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
         />
-      </div>
-      <div class="bench-grid">
-        <div
-          v-for="player in teamBPlayers"
-          :key="player.id"
-          :class="['bench-item', 'bench-item--player', { 'is-ghost': player.location === 'field' }]"
-          :draggable="player.location !== 'field'"
-          @dragstart="handleDragStart($event, player, 'player')"
-          @dblclick="handleDoubleClick(player, 'player')"
-        >
-          <Player :player="player" />
-        </div>
-      </div>
-    </section>
-
-    <section class="bench-section">
-      <h3 class="section-title">Ball</h3>
-      <div class="ball-slot">
-        <div 
-          :class="['bench-item', 'bench-item--ball', { 'is-ghost': playStore.ball.location === 'field' }]"
-          :draggable="playStore.ball.location !== 'field'"
-          @dragstart="handleDragStart($event, playStore.ball, 'ball')"
-          @dblclick="handleDoubleClick(playStore.ball, 'ball')"
-        >
-          <Ball :ball="playStore.ball" />
-        </div>
-      </div>
-    </section>
-
-    <section class="reset-section">
-      <div v-if="showConfirmReset" class="reset-confirm">
-        <p>Are you sure?</p>
-        <button @click="confirmReset(true)" class="confirm-btn confirm-btn--yes">Yes</button>
-        <button @click="confirmReset(false)" class="confirm-btn confirm-btn--no">No</button>
-      </div>
-      <button v-else @click="handleResetClick" class="reset-btn">Reset Board</button>
-    </section>
-  </div>
+      </svg>
+    </button>
+  </aside>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
-import Player from "@/components/players/Player.vue";
-import Ball from "@/components/ball/Ball.vue";
-import { usePlayStore } from "@/stores/playStore";
+import { computed, ref } from 'vue'
+import Player from '@/components/players/Player.vue'
+import Ball from '@/components/ball/Ball.vue'
+import { usePlayStore } from '@/stores/playStore'
+import { useUiStore } from '@/stores/uiStore'
 
-const playStore = usePlayStore();
-const showConfirmReset = ref(false);
+const playStore = usePlayStore()
+const uiStore = useUiStore()
+const showConfirmReset = ref(false)
 
 /**
  * @returns {Array} The players of team A.
  */
-const teamAPlayers = computed(() =>
-  playStore.players.filter((player) => player.team === "A")
-);
+const teamAPlayers = computed(() => playStore.players.filter(player => player.team === 'A'))
 
 /**
  * @returns {Array} The players of team B.
  */
-const teamBPlayers = computed(() =>
-  playStore.players.filter((player) => player.team === 'B')
-);
-
+const teamBPlayers = computed(() => playStore.players.filter(player => player.team === 'B'))
 
 /**
  * Updates the color for a specified team.
@@ -101,8 +155,8 @@ const teamBPlayers = computed(() =>
  * @param {string} color - The new hex color code.
  */
 const updateTeamColor = (team, color) => {
-  playStore.updateTeamColor(team, color);
-};
+  playStore.updateTeamColor(team, color)
+}
 
 /**
  * Handles the drag start event for an item.
@@ -113,32 +167,36 @@ const updateTeamColor = (team, color) => {
  */
 const handleDragStart = (event, item, type) => {
   if (item.location === 'field') {
-    event.preventDefault();
-    return;
+    event.preventDefault()
+    return
   }
   event.dataTransfer.setData(
     'text/plain',
     JSON.stringify({
       id: item.id,
-      type,
+      type
     })
-  );
+  )
 
   // Create a clean clone for the drag image
-  const dragImage = event.target.cloneNode(true);
-  dragImage.style.position = 'absolute';
-  dragImage.style.top = '-1000px'; // Position off-screen
-  dragImage.style.background = 'transparent';
-  document.body.appendChild(dragImage);
+  const dragImage = event.target.cloneNode(true)
+  dragImage.style.position = 'absolute'
+  dragImage.style.top = '-1000px' // Position off-screen
+  dragImage.style.background = 'transparent'
+  document.body.appendChild(dragImage)
 
   // Set the custom drag image
-  event.dataTransfer.setDragImage(dragImage, event.target.offsetWidth / 2, event.target.offsetHeight / 2);
+  event.dataTransfer.setDragImage(
+    dragImage,
+    event.target.offsetWidth / 2,
+    event.target.offsetHeight / 2
+  )
 
   // Clean up the cloned element
   setTimeout(() => {
-    document.body.removeChild(dragImage);
-  }, 0);
-};
+    document.body.removeChild(dragImage)
+  }, 0)
+}
 
 /**
  * Handles the double click event for an item on the bench.
@@ -148,31 +206,37 @@ const handleDragStart = (event, item, type) => {
  */
 const handleDoubleClick = (item, type) => {
   if (item.location === 'field') {
-    playStore.returnToBench(type, item.id);
+    playStore.returnToBench(type, item.id)
   }
-};
+}
 
 /**
  * Shows the confirmation dialog for resetting the board.
  */
 const handleResetClick = () => {
-  showConfirmReset.value = true;
-};
+  showConfirmReset.value = true
+}
 
 /**
  * Handles the confirmation of resetting the board.
  * @param {boolean} confirmed - Whether the user confirmed the reset.
  */
-const confirmReset = (confirmed) => {
+const confirmReset = confirmed => {
   if (confirmed) {
-    playStore.resetBoard();
+    playStore.resetBoard()
   }
-  showConfirmReset.value = false;
-};
+  showConfirmReset.value = false
+}
 </script>
 
 <style lang="scss" scoped>
-.right-sidebar {
+.right-sidebar-wrapper {
+  position: relative;
+  overflow: visible;
+  height: 100%;
+}
+
+.right-sidebar-inner {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -180,6 +244,7 @@ const confirmReset = (confirmed) => {
   color: #7a4b00;
   padding: 14px 12px;
   overflow-y: auto;
+  overflow-x: hidden;
   transition: all 0.3s ease-in-out;
   border: 2px dashed transparent;
 }
@@ -207,7 +272,7 @@ const confirmReset = (confirmed) => {
   font-weight: 600;
 }
 
-.color-picker input[type="color"] {
+.color-picker input[type='color'] {
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
@@ -218,17 +283,17 @@ const confirmReset = (confirmed) => {
   cursor: pointer;
 }
 
-.color-picker input[type="color"]::-webkit-color-swatch-wrapper {
+.color-picker input[type='color']::-webkit-color-swatch-wrapper {
   padding: 0;
   border-radius: 50%;
 }
 
-.color-picker input[type="color"]::-webkit-color-swatch {
+.color-picker input[type='color']::-webkit-color-swatch {
   border: 1px solid #000;
   border-radius: 50%;
 }
 
-.color-picker input[type="color"]::-moz-color-swatch {
+.color-picker input[type='color']::-moz-color-swatch {
   border: 1px solid #000;
   border-radius: 50%;
 }
@@ -252,7 +317,7 @@ const confirmReset = (confirmed) => {
   align-items: center;
 }
 
-.section-header input[type="color"] {
+.section-header input[type='color'] {
   width: 24px;
   height: 24px;
   border: 1px solid #ccc;
@@ -264,14 +329,13 @@ const confirmReset = (confirmed) => {
   padding: 0;
 }
 
-.section-header input[type="color"]::-webkit-color-swatch-wrapper {
+.section-header input[type='color']::-webkit-color-swatch-wrapper {
   padding: 0;
 }
 
-.section-header input[type="color"]::-webkit-color-swatch {
+.section-header input[type='color']::-webkit-color-swatch {
   border: none;
 }
-
 
 .bench-grid {
   display: grid;
@@ -301,7 +365,6 @@ const confirmReset = (confirmed) => {
   cursor: not-allowed;
   filter: grayscale(80%);
 }
-
 
 .bench-item--player {
   width: 28px;
@@ -360,5 +423,49 @@ const confirmReset = (confirmed) => {
 
 .confirm-btn--no {
   background-color: #ccc;
+}
+
+/* ── Right sidebar handle ── */
+.sidebar-handle {
+  position: absolute;
+  top: 50%;
+  z-index: 30;
+  width: 28px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    background-color: #334155;
+  }
+}
+
+.sidebar-handle--right {
+  left: 0;
+  transform: translate(-100%, -50%);
+  border-radius: 6px 0 0 6px;
+  border: 1px solid #e0c9a6;
+  border-style: solid none solid solid;
+  border-color: #e0c9a6;
+  background-color: #fff3db;
+  color: #1e293b;
+
+  &:hover {
+    background-color: #f0e6d2;
+  }
+}
+
+.sidebar-handle svg {
+  display: block;
 }
 </style>

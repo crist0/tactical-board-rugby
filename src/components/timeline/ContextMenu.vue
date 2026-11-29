@@ -1,16 +1,7 @@
 <template>
   <Teleport to="body">
-    <div
-      v-if="visible"
-      class="context-menu-backdrop"
-      @click="$emit('close')"
-    ></div>
-    <div
-      v-if="visible"
-      ref="menuRef"
-      class="context-menu"
-      :style="computedMenuStyle"
-    >
+    <div v-if="visible" class="context-menu-backdrop" @click="$emit('close')"></div>
+    <div v-if="visible" ref="menuRef" class="context-menu" :style="computedMenuStyle">
       <button class="context-menu__item" @click="handleAction('add')">
         <span class="context-menu__icon">+</span>
         Add Keyframe
@@ -28,31 +19,31 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
   position: {
     type: Object,
-    default: () => ({ x: 0, y: 0 }),
+    default: () => ({ x: 0, y: 0 })
   },
-  keyframeIndex: { type: Number, default: -1 },
-});
+  keyframeIndex: { type: Number, default: -1 }
+})
 
-const emit = defineEmits(['close', 'add', 'duplicate', 'insert']);
+const emit = defineEmits(['close', 'add', 'duplicate', 'insert'])
 
-const menuRef = ref(null);
-const adjustedPosition = ref({ ...props.position });
+const menuRef = ref(null)
+const adjustedPosition = ref({ ...props.position })
 
 /**
  * Computed style using the dynamically adjusted position.
  */
 const computedMenuStyle = computed(() => ({
   left: `${adjustedPosition.value.x}px`,
-  top: `${adjustedPosition.value.y}px`,
-}));
+  top: `${adjustedPosition.value.y}px`
+}))
 
-const DEFAULT_MENU_HEIGHT = 120; // fallback when getBoundingClientRect().height is 0
+const DEFAULT_MENU_HEIGHT = 120 // fallback when getBoundingClientRect().height is 0
 
 /**
  * Always renders the menu upward (above the click point) since it is only
@@ -61,49 +52,49 @@ const DEFAULT_MENU_HEIGHT = 120; // fallback when getBoundingClientRect().height
  * the initial paint.
  */
 function adjustPosition() {
-  if (!menuRef.value) return;
+  if (!menuRef.value) return
 
-  const menuRect = menuRef.value.getBoundingClientRect();
-  const menuHeight = menuRect.height || DEFAULT_MENU_HEIGHT;
+  const menuRect = menuRef.value.getBoundingClientRect()
+  const menuHeight = menuRect.height || DEFAULT_MENU_HEIGHT
 
-  let x = props.position.x;
-  let y = props.position.y;
+  let x = props.position.x
+  let y = props.position.y
 
   // Always position above the click point
-  y = props.position.y - menuHeight - 8;
+  y = props.position.y - menuHeight - 8
   // Clamp to top of viewport so it never goes off-screen
-  y = Math.max(8, y);
+  y = Math.max(8, y)
 
   // If the menu overflows to the right, nudge it left
   if (menuRect.right > window.innerWidth) {
-    x = window.innerWidth - menuRect.width - 8;
-    if (x < 8) x = 8;
+    x = window.innerWidth - menuRect.width - 8
+    if (x < 8) x = 8
   }
 
-  adjustedPosition.value = { x, y };
+  adjustedPosition.value = { x, y }
 }
 
 // Recalculate whenever the menu becomes visible (after the DOM is updated)
 watch(
   () => props.visible,
-  async (isVisible) => {
+  async isVisible => {
     if (isVisible) {
-      await nextTick();
-      adjustPosition();
+      await nextTick()
+      adjustPosition()
     }
   },
   { immediate: false }
-);
+)
 
 function handleAction(action) {
   if (action === 'add') {
-    emit('add');
+    emit('add')
   } else if (action === 'duplicate') {
-    emit('duplicate', props.keyframeIndex);
+    emit('duplicate', props.keyframeIndex)
   } else if (action === 'insert') {
-    emit('insert', props.keyframeIndex);
+    emit('insert', props.keyframeIndex)
   }
-  emit('close');
+  emit('close')
 }
 </script>
 

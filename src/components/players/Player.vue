@@ -4,14 +4,15 @@
     :class="{
       'is-dragging': player.isDragging,
       'is-highlighted': isHighlighted,
-      'is-linked': isLinked,
+      'is-linked': isLinked
     }"
     :style="{
       cursor: playerCursor,
       backgroundColor: player.color,
       width: size ? size + 'px' : '100%',
       height: size ? size + 'px' : '100%',
-      filter: isHighlighted || isLinked ? 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))' : undefined,
+      filter:
+        isHighlighted || isLinked ? 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))' : undefined
     }"
     :aria-label="`Player ${player.team}${player.number}`"
     @dblclick="returnToBench"
@@ -21,48 +22,46 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { usePlayStore } from "@/stores/playStore";
-import { useDrawingStore } from "@/stores/drawingStore";
+import { computed } from 'vue'
+import { usePlayStore } from '@/stores/playStore'
+import { useDrawingStore } from '@/stores/drawingStore'
 
 const props = defineProps({
   player: {
     type: Object,
-    required: true,
+    required: true
   },
   isHighlighted: {
     type: Boolean,
-    default: false,
+    default: false
   },
   size: {
     type: Number,
-    default: null,
-  },
-});
+    default: null
+  }
+})
 
-const playStore = usePlayStore();
-const drawingStore = useDrawingStore();
+const playStore = usePlayStore()
+const drawingStore = useDrawingStore()
 
 /**
  * Whether this player is linked to the ball.
  * @returns {boolean}
  */
-const isLinked = computed(() => playStore.ball.linkedTo === props.player.id);
+const isLinked = computed(() => playStore.ball.linkedTo === props.player.id)
 
 /**
  * Cursor style: pointer in cursor mode (indicating interactive), grab otherwise.
  * @returns {string}
  */
-const playerCursor = computed(() =>
-  drawingStore.activeTool === 'cursor' ? 'pointer' : 'grab'
-);
+const playerCursor = computed(() => (drawingStore.activeTool === 'cursor' ? 'pointer' : 'grab'))
 
 /**
  * Returns the player to the bench.
  */
 const returnToBench = () => {
-  playStore.returnToBench("player", props.player.id);
-};
+  playStore.returnToBench('player', props.player.id)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -76,7 +75,9 @@ const returnToBench = () => {
   justify-content: center;
   user-select: none;
   flex-shrink: 0;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
 }
 
 .player-chip.is-dragging {

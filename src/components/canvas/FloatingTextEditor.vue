@@ -1,11 +1,6 @@
 <template>
   <Teleport to="body">
-    <div
-      v-if="visible"
-      class="text-editor-backdrop"
-      @click.self="onCancel"
-      @keydown="onKeydown"
-    >
+    <div v-if="visible" class="text-editor-backdrop" @click.self="onCancel" @keydown="onKeydown">
       <div class="text-editor-modal">
         <!-- Header -->
         <div class="text-editor-header">
@@ -24,10 +19,7 @@
         </div>
 
         <!-- Live WYSIWYG Text Preview -->
-        <div
-          class="text-editor-preview"
-          :style="previewStyle"
-        >
+        <div class="text-editor-preview" :style="previewStyle">
           {{ localContent || 'Your text here...' }}
         </div>
 
@@ -78,7 +70,17 @@
               type="button"
               @click="localHasShadow = !localHasShadow"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
               </svg>
               Shadow
@@ -90,7 +92,17 @@
               type="button"
               @click="localHasBorder = !localHasBorder"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
               </svg>
               Border
@@ -132,33 +144,23 @@
 
         <!-- Action Buttons -->
         <div class="text-editor-actions">
-          <button
-            class="action-btn action-btn--cancel"
-            type="button"
-            @click="onCancel"
-          >
+          <button class="action-btn action-btn--cancel" type="button" @click="onCancel">
             Cancel
           </button>
-          <button
-            class="action-btn action-btn--confirm"
-            type="button"
-            @click="onConfirm"
-          >
+          <button class="action-btn action-btn--confirm" type="button" @click="onConfirm">
             {{ mode === 'edit' ? 'Update' : 'Add Text' }}
           </button>
         </div>
 
-        <div class="text-editor-hint">
-          Enter for new line · Ctrl+Enter to save · Esc to cancel
-        </div>
+        <div class="text-editor-hint">Enter for new line · Ctrl+Enter to save · Esc to cancel</div>
       </div>
     </div>
   </Teleport>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue';
-import { AlignLeft, AlignCenter, AlignRight } from 'lucide-vue-next';
+import { ref, computed, watch, nextTick } from 'vue'
+import { AlignLeft, AlignCenter, AlignRight } from 'lucide-vue-next'
 
 const props = defineProps({
   /** Whether the editor modal is visible */
@@ -178,20 +180,20 @@ const props = defineProps({
   /** Whether text has border */
   initialHasBorder: { type: Boolean, default: false },
   /** Text horizontal alignment */
-  initialTextAlign: { type: String, default: 'center' },
-});
+  initialTextAlign: { type: String, default: 'center' }
+})
 
-const emit = defineEmits(['confirm', 'cancel']);
+const emit = defineEmits(['confirm', 'cancel'])
 
-const textareaRef = ref(null);
+const textareaRef = ref(null)
 
 // --- Local style state (mutable, synced from props on open) ---
-const localContent = ref('');
-const localFontSize = ref(20);
-const localColor = ref('#FF0000');
-const localHasShadow = ref(false);
-const localHasBorder = ref(false);
-const localTextAlign = ref('center');
+const localContent = ref('')
+const localFontSize = ref(20)
+const localColor = ref('#FF0000')
+const localHasShadow = ref(false)
+const localHasBorder = ref(false)
+const localTextAlign = ref('center')
 
 /**
  * Live preview style — matches how the text will render on the SVG pitch.
@@ -200,33 +202,32 @@ const previewStyle = computed(() => {
   const styles = {
     color: localColor.value,
     fontSize: `${localFontSize.value}px`,
-    textAlign: localTextAlign.value,
-  };
+    textAlign: localTextAlign.value
+  }
 
   if (localHasShadow.value) {
-    styles.textShadow = 'rgba(0, 0, 0, 0.5) 2px 2px 4px';
+    styles.textShadow = 'rgba(0, 0, 0, 0.5) 2px 2px 4px'
   }
 
   if (localHasBorder.value) {
-    const borderColor = localColor.value === '#ffffff'
-      ? '#000000'
-      : '#ffffff';
-    styles.textShadow = (styles.textShadow ? styles.textShadow + ', ' : '')
-      + `-1px -1px 0 ${borderColor}, 1px -1px 0 ${borderColor}, -1px 1px 0 ${borderColor}, 1px 1px 0 ${borderColor}`;
+    const borderColor = localColor.value === '#ffffff' ? '#000000' : '#ffffff'
+    styles.textShadow =
+      (styles.textShadow ? styles.textShadow + ', ' : '') +
+      `-1px -1px 0 ${borderColor}, 1px -1px 0 ${borderColor}, -1px 1px 0 ${borderColor}, 1px 1px 0 ${borderColor}`
   }
 
-  return styles;
-});
+  return styles
+})
 
 /**
  * Auto-expands the textarea height to fit its content.
  */
 const autoResizeTextarea = () => {
-  const el = textareaRef.value;
-  if (!el) return;
-  el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
-};
+  const el = textareaRef.value
+  if (!el) return
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
 
 /**
  * Keyboard handling for the textarea.
@@ -234,48 +235,48 @@ const autoResizeTextarea = () => {
  * - Ctrl+Enter / Cmd+Enter → confirm (quick submit)
  * - Escape → cancel
  */
-const onTextareaKeydown = (event) => {
+const onTextareaKeydown = event => {
   if (event.key === 'Escape') {
-    event.preventDefault();
-    event.stopPropagation();
-    onCancel();
-    return;
+    event.preventDefault()
+    event.stopPropagation()
+    onCancel()
+    return
   }
 
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-    event.preventDefault();
-    event.stopPropagation();
-    onConfirm();
-    return;
+    event.preventDefault()
+    event.stopPropagation()
+    onConfirm()
+    return
   }
 
   // For plain Enter: let the default textarea behavior insert a newline.
-};
+}
 
 /**
  * Global keydown on the backdrop — stops propagation so Ctrl+Z etc. doesn't fire
  * when the modal is open and focus is on a non-input element.
  */
-const onKeydown = (event) => {
+const onKeydown = event => {
   if (event.key === 'Escape') {
-    event.preventDefault();
-    onCancel();
-    return;
+    event.preventDefault()
+    onCancel()
+    return
   }
   // Block all keyboard events from reaching global shortcuts while modal is open
-  event.stopPropagation();
-};
+  event.stopPropagation()
+}
 
 /**
  * Emits 'confirm' with current text content and style properties.
  * Only confirms if the content is non-empty.
  */
 const onConfirm = () => {
-  const content = localContent.value.trim();
+  const content = localContent.value.trim()
   if (!content) {
     // In edit mode, cancel instead of confirming empty text
-    onCancel();
-    return;
+    onCancel()
+    return
   }
   emit('confirm', {
     content,
@@ -283,43 +284,43 @@ const onConfirm = () => {
     color: localColor.value,
     hasShadow: localHasShadow.value,
     hasBorder: localHasBorder.value,
-    textAlign: localTextAlign.value,
-  });
-};
+    textAlign: localTextAlign.value
+  })
+}
 
 /**
  * Emits 'cancel' to close the editor without saving.
  */
 const onCancel = () => {
-  emit('cancel');
-};
+  emit('cancel')
+}
 
 // Sync local state from props when modal becomes visible
 watch(
   () => props.visible,
-  (isVisible) => {
+  isVisible => {
     if (isVisible) {
-      localContent.value = props.initialContent;
-      localFontSize.value = props.initialFontSize;
-      localColor.value = props.initialColor;
-      localHasShadow.value = props.initialHasShadow;
-      localHasBorder.value = props.initialHasBorder;
-      localTextAlign.value = props.initialTextAlign;
+      localContent.value = props.initialContent
+      localFontSize.value = props.initialFontSize
+      localColor.value = props.initialColor
+      localHasShadow.value = props.initialHasShadow
+      localHasBorder.value = props.initialHasBorder
+      localTextAlign.value = props.initialTextAlign
 
       nextTick(() => {
         // Focus the textarea
-        const el = textareaRef.value;
+        const el = textareaRef.value
         if (el) {
-          el.focus();
-          const len = el.value.length;
-          el.setSelectionRange(len, len);
-          autoResizeTextarea();
+          el.focus()
+          const len = el.value.length
+          el.setSelectionRange(len, len)
+          autoResizeTextarea()
         }
-      });
+      })
     }
   },
-  { immediate: true },
-);
+  { immediate: true }
+)
 </script>
 
 <style scoped>
@@ -382,7 +383,9 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .text-editor-close:hover {

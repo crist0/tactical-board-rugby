@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import RugbyField from '@/components/field/RugbyField.vue';
+import RugbyField from '@/components/field/RugbyField.vue'
 </script>
 
 <style lang="scss" scoped>

@@ -3,14 +3,14 @@
     class="ball-chip"
     :class="{
       'is-dragging': ball.isDragging,
-      'is-linked': isLinked,
+      'is-linked': isLinked
     }"
     :style="{
       cursor: ballCursor,
       backgroundColor: ball.color,
       width: width ? width + 'px' : '100%',
       height: height ? height + 'px' : '100%',
-      filter: isLinked ? 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))' : undefined,
+      filter: isLinked ? 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.7))' : undefined
     }"
     aria-label="Ball"
     @dblclick="returnToBench"
@@ -18,48 +18,46 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { usePlayStore } from "@/stores/playStore";
-import { useDrawingStore } from "@/stores/drawingStore";
+import { computed } from 'vue'
+import { usePlayStore } from '@/stores/playStore'
+import { useDrawingStore } from '@/stores/drawingStore'
 
 const props = defineProps({
   ball: {
     type: Object,
-    required: true,
+    required: true
   },
   width: {
     type: Number,
-    default: null,
+    default: null
   },
   height: {
     type: Number,
-    default: null,
-  },
-});
+    default: null
+  }
+})
 
-const playStore = usePlayStore();
-const drawingStore = useDrawingStore();
+const playStore = usePlayStore()
+const drawingStore = useDrawingStore()
 
 /**
  * Whether this ball is linked to a player.
  * @returns {boolean}
  */
-const isLinked = computed(() => !!playStore.ball.linkedTo);
+const isLinked = computed(() => !!playStore.ball.linkedTo)
 
 /**
  * Cursor style: pointer in cursor mode (indicating interactive), grab otherwise.
  * @returns {string}
  */
-const ballCursor = computed(() =>
-  drawingStore.activeTool === 'cursor' ? 'pointer' : 'grab'
-);
+const ballCursor = computed(() => (drawingStore.activeTool === 'cursor' ? 'pointer' : 'grab'))
 
 /**
  * Returns the ball to the bench.
  */
 const returnToBench = () => {
-  playStore.returnToBench("ball", props.ball.id);
-};
+  playStore.returnToBench('ball', props.ball.id)
+}
 </script>
 
 <style lang="scss" scoped>
@@ -70,7 +68,9 @@ const returnToBench = () => {
   box-sizing: border-box;
   user-select: none;
   flex-shrink: 0;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
 }
 
 .ball-chip.is-dragging {

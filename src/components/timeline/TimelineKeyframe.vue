@@ -3,7 +3,7 @@
     class="timeline-keyframe"
     :class="{
       'timeline-keyframe--active': isActive,
-      'timeline-keyframe--dragging': isDragging,
+      'timeline-keyframe--dragging': isDragging
     }"
     :draggable="true"
     @click="$emit('select')"
@@ -35,44 +35,44 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref } from 'vue'
 
 const props = defineProps({
   index: { type: Number, required: true },
   isActive: { type: Boolean, default: false },
-  showDelete: { type: Boolean, default: true },
-});
+  showDelete: { type: Boolean, default: true }
+})
 
-const emit = defineEmits(['select', 'delete', 'toggle-menu', 'drag-start', 'drop']);
+const emit = defineEmits(['select', 'delete', 'toggle-menu', 'drag-start', 'drop'])
 
-const isDragging = ref(false);
+const isDragging = ref(false)
 
 function onDragStart(event) {
-  isDragging.value = true;
-  event.dataTransfer.effectAllowed = 'move';
-  event.dataTransfer.setData('text/plain', String(props.index));
+  isDragging.value = true
+  event.dataTransfer.effectAllowed = 'move'
+  event.dataTransfer.setData('text/plain', String(props.index))
   // Add a slight delay class for visual feedback
   requestAnimationFrame(() => {
-    event.target.classList.add('timeline-keyframe--dragging-source');
-  });
+    event.target.classList.add('timeline-keyframe--dragging-source')
+  })
 }
 
 function onDragEnd(event) {
-  isDragging.value = false;
-  event.target.classList.remove('timeline-keyframe--dragging-source');
+  isDragging.value = false
+  event.target.classList.remove('timeline-keyframe--dragging-source')
 }
 
 function dragEnter(event) {
-  event.currentTarget.classList.add('timeline-keyframe--drag-over');
+  event.currentTarget.classList.add('timeline-keyframe--drag-over')
 }
 
 function dragLeave(event) {
-  event.currentTarget.classList.remove('timeline-keyframe--drag-over');
+  event.currentTarget.classList.remove('timeline-keyframe--drag-over')
 }
 
 function onMenuClick(event, index) {
-  event.stopImmediatePropagation();
-  emit('toggle-menu', event, index);
+  event.stopImmediatePropagation()
+  emit('toggle-menu', event, index)
 }
 </script>
 
@@ -91,7 +91,10 @@ function onMenuClick(event, index) {
   border-radius: 6px;
   cursor: pointer;
   user-select: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
   flex-shrink: 0;
 
   &:hover {
@@ -129,7 +132,9 @@ function onMenuClick(event, index) {
     border-color: #60a5fa;
     background-color: #1e3a5f;
     transform: scale(1.05);
-    box-shadow: inset 3px 0 0 0 #60a5fa, inset -3px 0 0 0 #60a5fa;
+    box-shadow:
+      inset 3px 0 0 0 #60a5fa,
+      inset -3px 0 0 0 #60a5fa;
   }
 
   &--drag-over-left {

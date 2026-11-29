@@ -1,26 +1,24 @@
 <template>
-  <div class="app-footer">
-    <div class="timeline" v-if="playbackStore.keyframes.length > 0">
+  <div class="app-footer-wrapper">
+    <div
+      class="app-footer-inner"
+      :class="{ 'app-footer-inner--collapsed': !uiStore.isTimelineOpen }"
+    >
+      <div class="timeline" v-if="playbackStore.keyframes.length > 0">
       <div class="timeline__header">
         <span class="timeline__title">Timeline</span>
-        <span class="timeline__counter">{{ playbackStore.currentKeyframeIndex + 1 }} / {{ playbackStore.keyframes.length }}</span>
+        <span class="timeline__counter"
+          >{{ playbackStore.currentKeyframeIndex + 1 }} / {{ playbackStore.keyframes.length }}</span
+        >
       </div>
 
       <!-- Playback Controls -->
       <div class="playback-controls">
-        <button
-          class="playback-controls__btn"
-          @click="firstFrame"
-          title="First frame"
-        >
+        <button class="playback-controls__btn" @click="firstFrame" title="First frame">
           <SkipBack :size="14" />
         </button>
 
-        <button
-          class="playback-controls__btn"
-          @click="prevFrame"
-          title="Previous frame"
-        >
+        <button class="playback-controls__btn" @click="prevFrame" title="Previous frame">
           <ChevronLeft :size="14" />
         </button>
 
@@ -34,19 +32,11 @@
           <Pause v-else :size="16" />
         </button>
 
-        <button
-          class="playback-controls__btn"
-          @click="nextFrame"
-          title="Next frame"
-        >
+        <button class="playback-controls__btn" @click="nextFrame" title="Next frame">
           <ChevronRight :size="14" />
         </button>
 
-        <button
-          class="playback-controls__btn"
-          @click="lastFrame"
-          title="Last frame"
-        >
+        <button class="playback-controls__btn" @click="lastFrame" title="Last frame">
           <SkipForward :size="14" />
         </button>
 
@@ -89,25 +79,25 @@
       </div>
 
       <div class="timeline__actions">
-        <button
-          class="timeline__btn timeline__btn--add"
-          @click="addKeyframe"
-          title="Add keyframe"
-        >
+        <button class="timeline__btn timeline__btn--add" @click="addKeyframe" title="Add keyframe">
           + Keyframe
         </button>
       </div>
     </div>
 
     <div class="timeline timeline--empty" v-else>
-      <span class="timeline__empty-label">No keyframes</span>
-      <button
-        class="timeline__btn timeline__btn--add"
-        @click="addKeyframe"
-        title="Add keyframe"
-      >
-        + Keyframe
-      </button>
+      <div class="timeline__header">
+        <span class="timeline__title">Timeline</span>
+        <span class="timeline__counter">0 / 0</span>
+      </div>
+      <div class="timeline__empty-hint">
+        No keyframes yet — click + Keyframe to capture board state
+      </div>
+      <div class="timeline__actions">
+        <button class="timeline__btn timeline__btn--add" @click="addKeyframe" title="Add keyframe">
+          + Keyframe
+        </button>
+      </div>
     </div>
 
     <ContextMenu
@@ -119,43 +109,97 @@
       @duplicate="duplicateKeyframe"
       @insert="insertKeyframe"
     />
+    </div>
+
+    <button
+      class="timeline-handle"
+      type="button"
+      :aria-label="uiStore.isTimelineOpen ? 'Close timeline panel' : 'Open timeline panel'"
+      :title="uiStore.isTimelineOpen ? 'Close timeline panel' : 'Open timeline panel'"
+      @click="uiStore.toggleTimeline"
+    >
+      <svg
+        v-if="uiStore.isTimelineOpen"
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <polyline
+          points="6 9 12 15 18 9"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <svg
+        v-else
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <polyline
+          points="18 15 12 9 6 15"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import { Play, Pause, SkipBack, ChevronLeft, ChevronRight, SkipForward, Repeat } from 'lucide-vue-next';
-import { usePlaybackStore } from '@/stores/playbackStore';
-import { useHistoryStore } from '@/stores/historyStore';
-import TimelineKeyframe from '@/components/timeline/TimelineKeyframe.vue';
-import ContextMenu from '@/components/timeline/ContextMenu.vue';
+import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import {
+  Play,
+  Pause,
+  SkipBack,
+  ChevronLeft,
+  ChevronRight,
+  SkipForward,
+  Repeat
+} from 'lucide-vue-next'
+import { usePlaybackStore } from '@/stores/playbackStore'
+import { useHistoryStore } from '@/stores/historyStore'
+import { useUiStore } from '@/stores/uiStore'
+import TimelineKeyframe from '@/components/timeline/TimelineKeyframe.vue'
+import ContextMenu from '@/components/timeline/ContextMenu.vue'
 
-const playbackStore = usePlaybackStore();
-const historyStore = useHistoryStore();
+const playbackStore = usePlaybackStore()
+const historyStore = useHistoryStore()
+const uiStore = useUiStore()
 
-const scrollContainerRef = ref(null);
+const scrollContainerRef = ref(null)
 
 /** Available playback speed options for cycling. */
-const speedOptions = [0.5, 1, 2];
+const speedOptions = [0.5, 1, 2]
 
 const contextMenu = reactive({
   visible: false,
   position: { x: 0, y: 0 },
-  keyframeIndex: -1,
-});
+  keyframeIndex: -1
+})
 
 /**
  * Scrolls the timeline to ensure the active keyframe is visible.
  */
 function scrollToActive() {
   nextTick(() => {
-    if (!scrollContainerRef.value) return;
-    const container = scrollContainerRef.value;
-    const activeEl = container.querySelector('.timeline-keyframe--active');
+    if (!scrollContainerRef.value) return
+    const container = scrollContainerRef.value
+    const activeEl = container.querySelector('.timeline-keyframe--active')
     if (activeEl) {
-      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
     }
-  });
+  })
 }
 
 /**
@@ -163,16 +207,16 @@ function scrollToActive() {
  * Immediately updates the playStore via loadKeyframe.
  */
 async function selectKeyframe(index) {
-  await playbackStore.loadKeyframe(index);
-  scrollToActive();
+  await playbackStore.loadKeyframe(index)
+  scrollToActive()
 }
 
 /**
  * Adds a new keyframe at the end, inheriting from the last one.
  */
 async function addKeyframe() {
-  await playbackStore.addKeyframe();
-  scrollToActive();
+  await playbackStore.addKeyframe()
+  scrollToActive()
 }
 
 /**
@@ -181,10 +225,10 @@ async function addKeyframe() {
 async function deleteKeyframe(index) {
   // If deleting the current keyframe, first load an adjacent one to keep state consistent
   if (index === playbackStore.currentKeyframeIndex && playbackStore.keyframes.length > 1) {
-    const targetIndex = index === 0 ? 1 : index - 1;
-    await playbackStore.loadKeyframe(targetIndex);
+    const targetIndex = index === 0 ? 1 : index - 1
+    await playbackStore.loadKeyframe(targetIndex)
   }
-  await playbackStore.deleteKeyframe(index);
+  await playbackStore.deleteKeyframe(index)
 }
 
 /**
@@ -192,8 +236,8 @@ async function deleteKeyframe(index) {
  * @param {number} index
  */
 async function duplicateKeyframe(index) {
-  await playbackStore.duplicateKeyframeToEnd(index);
-  scrollToActive();
+  await playbackStore.duplicateKeyframeToEnd(index)
+  scrollToActive()
 }
 
 /**
@@ -201,8 +245,8 @@ async function duplicateKeyframe(index) {
  * @param {number} index
  */
 async function insertKeyframe(index) {
-  await playbackStore.insertKeyframeAfter(index);
-  scrollToActive();
+  await playbackStore.insertKeyframeAfter(index)
+  scrollToActive()
 }
 
 /**
@@ -211,17 +255,17 @@ async function insertKeyframe(index) {
  * @param {number} index
  */
 function openContextMenu(event, index) {
-  contextMenu.visible = true;
-  contextMenu.position = { x: event.clientX, y: event.clientY };
-  contextMenu.keyframeIndex = index;
+  contextMenu.visible = true
+  contextMenu.position = { x: event.clientX, y: event.clientY }
+  contextMenu.keyframeIndex = index
 }
 
 /**
  * Closes the context menu.
  */
 function closeContextMenu() {
-  contextMenu.visible = false;
-  contextMenu.keyframeIndex = -1;
+  contextMenu.visible = false
+  contextMenu.keyframeIndex = -1
 }
 
 /**
@@ -231,30 +275,38 @@ function closeContextMenu() {
  * @param {number} dropIndex - The index where the keyframe was dropped.
  */
 async function handleDropEvent(event, dropIndex) {
-  const dragIndex = parseInt(event.dataTransfer.getData('text/plain'), 10);
-  if (isNaN(dragIndex)) return;
-  if (dragIndex === dropIndex) return;
+  const dragIndex = parseInt(event.dataTransfer.getData('text/plain'), 10)
+  if (isNaN(dragIndex)) return
+  if (dragIndex === dropIndex) return
 
   // Save undo state BEFORE any mutation
-  await historyStore.saveState();
+  await historyStore.saveState()
 
-  const keyframes = playbackStore.keyframes;
-  const [moved] = keyframes.splice(dragIndex, 1);
-  keyframes.splice(dropIndex, 0, moved);
+  const keyframes = playbackStore.keyframes
+  const [moved] = keyframes.splice(dragIndex, 1)
+  keyframes.splice(dropIndex, 0, moved)
 
   // Adjust currentKeyframeIndex if needed
   if (playbackStore.currentKeyframeIndex === dragIndex) {
-    playbackStore.currentKeyframeIndex = dropIndex;
+    playbackStore.currentKeyframeIndex = dropIndex
   } else {
     // Shift index if elements before it moved
-    if (dragIndex < dropIndex && playbackStore.currentKeyframeIndex > dragIndex && playbackStore.currentKeyframeIndex <= dropIndex) {
-      playbackStore.currentKeyframeIndex--;
-    } else if (dragIndex > dropIndex && playbackStore.currentKeyframeIndex >= dropIndex && playbackStore.currentKeyframeIndex < dragIndex) {
-      playbackStore.currentKeyframeIndex++;
+    if (
+      dragIndex < dropIndex &&
+      playbackStore.currentKeyframeIndex > dragIndex &&
+      playbackStore.currentKeyframeIndex <= dropIndex
+    ) {
+      playbackStore.currentKeyframeIndex--
+    } else if (
+      dragIndex > dropIndex &&
+      playbackStore.currentKeyframeIndex >= dropIndex &&
+      playbackStore.currentKeyframeIndex < dragIndex
+    ) {
+      playbackStore.currentKeyframeIndex++
     }
   }
 
-  scrollToActive();
+  scrollToActive()
 }
 
 // --- Playback control handlers ---
@@ -263,91 +315,145 @@ async function handleDropEvent(event, dropIndex) {
  * Toggles playback between play and pause.
  */
 async function togglePlayback() {
-  await playbackStore.togglePlayback();
+  await playbackStore.togglePlayback()
 }
 
 /**
  * Jumps to the first keyframe.
  */
 async function firstFrame() {
-  await playbackStore.firstFrame();
-  scrollToActive();
+  await playbackStore.firstFrame()
+  scrollToActive()
 }
 
 /**
  * Jumps to the previous keyframe.
  */
 async function prevFrame() {
-  await playbackStore.prevFrame();
-  scrollToActive();
+  await playbackStore.prevFrame()
+  scrollToActive()
 }
 
 /**
  * Jumps to the next keyframe.
  */
 async function nextFrame() {
-  await playbackStore.nextFrame();
-  scrollToActive();
+  await playbackStore.nextFrame()
+  scrollToActive()
 }
 
 /**
  * Jumps to the last keyframe.
  */
 async function lastFrame() {
-  await playbackStore.lastFrame();
-  scrollToActive();
+  await playbackStore.lastFrame()
+  scrollToActive()
 }
 
 /**
  * Toggles looping mode on/off.
  */
 function toggleLoop() {
-  playbackStore.toggleLoop();
+  playbackStore.toggleLoop()
 }
 
 /**
  * Cycles through speed options: 0.5x → 1x → 2x → 0.5x ...
  */
 function cycleSpeed() {
-  const currentIdx = speedOptions.indexOf(playbackStore.playbackSpeed);
-  const nextIdx = (currentIdx + 1) % speedOptions.length;
-  playbackStore.setSpeed(speedOptions[nextIdx]);
+  const currentIdx = speedOptions.indexOf(playbackStore.playbackSpeed)
+  const nextIdx = (currentIdx + 1) % speedOptions.length
+  playbackStore.setSpeed(speedOptions[nextIdx])
 }
 
 // Auto-scroll to the active keyframe whenever the index changes
 watch(
   () => playbackStore.currentKeyframeIndex,
   () => {
-    scrollToActive();
-  },
-);
+    scrollToActive()
+  }
+)
 
 // Listen for keyboard shortcut to dismiss context menu on Escape
 function onKeyDown(event) {
   if (event.key === 'Escape' && contextMenu.visible) {
-    closeContextMenu();
+    closeContextMenu()
   }
 }
 
 onMounted(() => {
-  document.addEventListener('keydown', onKeyDown);
-});
+  document.addEventListener('keydown', onKeyDown)
+})
 
 onUnmounted(() => {
-  document.removeEventListener('keydown', onKeyDown);
-});
+  document.removeEventListener('keydown', onKeyDown)
+})
 </script>
 
 <style lang="scss" scoped>
-.app-footer {
+.app-footer-wrapper {
+  position: relative;
+  overflow: visible;
+  height: 100%;
+}
+
+.app-footer-inner {
   display: flex;
   align-items: center;
   background-color: #1f2937;
   color: #f3f4f6;
   padding: 0 12px;
   overflow: hidden;
+  height: 100%;
+  width: 100%;
+  transition:
+    height 0.25s ease,
+    opacity 0.25s ease;
+
+  &.app-footer-inner--collapsed {
+    height: 0;
+    min-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    padding: 0;
+    pointer-events: none;
+  }
 }
 
+/* ── Timeline handle (protrudes upward from the canvas-facing top edge) ── */
+.timeline-handle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 30;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #475569;
+  border-style: solid solid none solid;
+  border-color: #475569;
+  border-radius: 6px 6px 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  transform: translate(-50%, -100%);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    background-color: #334155;
+  }
+}
+
+.timeline-handle svg {
+  display: block;
+}
+
+/* ── Original timeline content styles ── */
 .timeline {
   display: flex;
   align-items: center;
@@ -356,8 +462,12 @@ onUnmounted(() => {
   height: 100%;
 
   &--empty {
-    justify-content: center;
-    gap: 12px;
+    justify-content: flex-start;
+    gap: 8px;
+
+    .timeline__actions {
+      padding-left: 0;
+    }
   }
 
   &__header {
@@ -383,10 +493,15 @@ onUnmounted(() => {
     color: #6b7280;
   }
 
-  &__empty-label {
-    font-size: 13px;
+  &__empty-hint {
+    flex: 1;
+    font-size: 12px;
     color: #6b7280;
     font-style: italic;
+    padding: 0 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   &__scroll-container {
@@ -435,7 +550,9 @@ onUnmounted(() => {
     cursor: pointer;
     background-color: #374151;
     color: #d1d5db;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
     white-space: nowrap;
 
     &:hover {
@@ -490,7 +607,9 @@ onUnmounted(() => {
     cursor: pointer;
     background-color: transparent;
     color: #9ca3af;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
 
     &:hover {
       background-color: #374151;
@@ -567,7 +686,9 @@ onUnmounted(() => {
     cursor: pointer;
     background-color: #374151;
     color: #9ca3af;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
 
     &:hover {
       background-color: #4b5563;

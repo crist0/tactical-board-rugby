@@ -1,5 +1,5 @@
-import { defineStore } from 'pinia';
-import { useUiStore } from '@/stores/uiStore';
+import { defineStore } from 'pinia'
+import { useUiStore } from '@/stores/uiStore'
 
 /**
  * Creates an array of player objects for a team.
@@ -9,7 +9,7 @@ import { useUiStore } from '@/stores/uiStore';
  */
 const createTeamPlayers = (team, color) =>
   Array.from({ length: 15 }, (_, index) => {
-    const number = index + 1;
+    const number = index + 1
     return {
       id: `${team}${number}`,
       number,
@@ -19,21 +19,21 @@ const createTeamPlayers = (team, color) =>
       x: 0,
       y: 0,
       isDragging: false,
-      lastMovedTimestamp: 0,
-    };
-  });
+      lastMovedTimestamp: 0
+    }
+  })
 
 const initialPlayers = (teamAColor, teamBColor) => [
   ...createTeamPlayers('A', teamAColor),
-  ...createTeamPlayers('B', teamBColor),
-];
+  ...createTeamPlayers('B', teamBColor)
+]
 
 export const usePlayStore = defineStore('play', {
   state: () => ({
     /** @type {Array<import('@/types').Player>} */
     players: initialPlayers(
       localStorage.getItem('teamAColor') || '#0055ff',
-      localStorage.getItem('teamBColor') || '#ff2222',
+      localStorage.getItem('teamBColor') || '#ff2222'
     ),
     ball: {
       id: 'ball',
@@ -43,7 +43,7 @@ export const usePlayStore = defineStore('play', {
       color: '#ffffff',
       isDragging: false,
       linkedTo: null,
-      lastMovedTimestamp: 0,
+      lastMovedTimestamp: 0
     },
     /** @type {string|null} ID of a player temporarily excluded from ball linking during a drag interaction */
     ballUnlinkExclusionId: null,
@@ -52,7 +52,7 @@ export const usePlayStore = defineStore('play', {
     /** @type {string} */
     teamBColor: localStorage.getItem('teamBColor') || '#ff2222',
     /** @type {Array<{id: string, type: string, color: string, width: number, opacity: number, points?: Array<{x: number, y: number}>, startX?: number, startY?: number, endX?: number, endY?: number}>} */
-    drawings: [],
+    drawings: []
   }),
   actions: {
     /**
@@ -62,21 +62,21 @@ export const usePlayStore = defineStore('play', {
      */
     updateTeamColor(team, color) {
       if (team === 'A') {
-        this.teamAColor = color;
-        localStorage.setItem('teamAColor', color);
+        this.teamAColor = color
+        localStorage.setItem('teamAColor', color)
         this.players
-          .filter((p) => p.team === 'A')
-          .forEach((p) => {
-            p.color = color;
-          });
+          .filter(p => p.team === 'A')
+          .forEach(p => {
+            p.color = color
+          })
       } else if (team === 'B') {
-        this.teamBColor = color;
-        localStorage.setItem('teamBColor', color);
+        this.teamBColor = color
+        localStorage.setItem('teamBColor', color)
         this.players
-          .filter((p) => p.team === 'B')
-          .forEach((p) => {
-            p.color = color;
-          });
+          .filter(p => p.team === 'B')
+          .forEach(p => {
+            p.color = color
+          })
       }
     },
     /**
@@ -85,8 +85,8 @@ export const usePlayStore = defineStore('play', {
      * @returns {Promise<import('pinia').StoreGeneric>}
      */
     async _getHistoryStore() {
-      const { useHistoryStore } = await import('@/stores/historyStore');
-      return useHistoryStore();
+      const { useHistoryStore } = await import('@/stores/historyStore')
+      return useHistoryStore()
     },
 
     /**
@@ -95,8 +95,8 @@ export const usePlayStore = defineStore('play', {
      * @returns {Promise<import('pinia').StoreGeneric>}
      */
     async _getPlaybackStore() {
-      const { usePlaybackStore } = await import('@/stores/playbackStore');
-      return usePlaybackStore();
+      const { usePlaybackStore } = await import('@/stores/playbackStore')
+      return usePlaybackStore()
     },
 
     /**
@@ -111,40 +111,40 @@ export const usePlayStore = defineStore('play', {
      */
     async moveItemToField(itemType, id, x, y) {
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
       if (itemType === 'player') {
-        const playerToMove = this.players.find((p) => p.id === id);
+        const playerToMove = this.players.find(p => p.id === id)
         if (!playerToMove) {
-          return;
+          return
         }
 
         // Logical Guard: Check for duplicates before moving
         const isDuplicate = this.players.some(
-          (p) =>
+          p =>
             p.team === playerToMove.team &&
             p.number === playerToMove.number &&
-            p.location === 'field',
-        );
+            p.location === 'field'
+        )
 
         if (isDuplicate) {
-          return; // Abort if a duplicate is already on the field
+          return // Abort if a duplicate is already on the field
         }
 
-        playerToMove.location = 'field';
-        playerToMove.x = x;
-        playerToMove.y = y;
-        playerToMove.lastMovedTimestamp = Date.now();
+        playerToMove.location = 'field'
+        playerToMove.x = x
+        playerToMove.y = y
+        playerToMove.lastMovedTimestamp = Date.now()
       } else if (itemType === 'ball' && this.ball.id === id) {
-        this.ball.location = 'field';
-        this.ball.x = x;
-        this.ball.y = y;
-        this.ball.lastMovedTimestamp = Date.now();
+        this.ball.location = 'field'
+        this.ball.x = x
+        this.ball.y = y
+        this.ball.lastMovedTimestamp = Date.now()
       }
 
       // Auto-save: persist the position change into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
     },
     /**
      * Sets the dragging state for a player or ball.
@@ -156,23 +156,23 @@ export const usePlayStore = defineStore('play', {
       // Save undo state BEFORE any mutation when a drag starts.
       // This captures the original location/position so Undo can restore it.
       if (status) {
-        await (await this._getHistoryStore()).saveState();
+        await (await this._getHistoryStore()).saveState()
       }
 
       if (itemType === 'player') {
-        const player = this.players.find((entry) => entry.id === id);
+        const player = this.players.find(entry => entry.id === id)
         if (player) {
-          player.isDragging = status;
+          player.isDragging = status
         }
-        return;
+        return
       }
 
       if (itemType === 'ball' && this.ball.id === id) {
-        this.ball.isDragging = status;
+        this.ball.isDragging = status
         // When a ball drag ends, clear the temporary unlink exclusion so the ball
         // can re-link to the same player on the next drag interaction
         if (!status) {
-          this.ballUnlinkExclusionId = null;
+          this.ballUnlinkExclusionId = null
         }
       }
     },
@@ -182,15 +182,15 @@ export const usePlayStore = defineStore('play', {
      * @param {string|null} playerId - The player ID to link the ball to, or null to unlink.
      */
     linkBallToPlayer(playerId) {
-      this.ball.linkedTo = playerId;
+      this.ball.linkedTo = playerId
 
       if (playerId) {
-        const player = this.players.find((p) => p.id === playerId);
+        const player = this.players.find(p => p.id === playerId)
         if (player) {
-          const uiStore = useUiStore();
-          const elementSizeUnits = uiStore.playerSize * 10;
-          this.ball.x = player.x + elementSizeUnits * 1.2;
-          this.ball.y = player.y;
+          const uiStore = useUiStore()
+          const elementSizeUnits = uiStore.playerSize * 10
+          this.ball.x = player.x + elementSizeUnits * 1.2
+          this.ball.y = player.y
         }
       }
     },
@@ -206,85 +206,85 @@ export const usePlayStore = defineStore('play', {
      * @param {number} y - The new y-coordinate.
      */
     async updateItemPosition(itemType, id, x, y) {
-      let shouldSave = false;
+      let shouldSave = false
 
       if (itemType === 'player') {
-        const player = this.players.find((entry) => entry.id === id);
+        const player = this.players.find(entry => entry.id === id)
         if (!player) {
-          return;
+          return
         }
-        player.x = x;
-        player.y = y;
-        player.lastMovedTimestamp = Date.now();
-        shouldSave = true;
+        player.x = x
+        player.y = y
+        player.lastMovedTimestamp = Date.now()
+        shouldSave = true
 
         // If the ball is linked to this player, move it offset to the right
         if (this.ball.linkedTo === player.id && this.ball.location === 'field') {
-          this.ball.x = player.x + 15;
-          this.ball.y = player.y;
-          this.ball.lastMovedTimestamp = Date.now();
+          this.ball.x = player.x + 15
+          this.ball.y = player.y
+          this.ball.lastMovedTimestamp = Date.now()
         }
       } else if (itemType === 'ball' && this.ball.id === id) {
-        this.ball.lastMovedTimestamp = Date.now();
-        shouldSave = true;
+        this.ball.lastMovedTimestamp = Date.now()
+        shouldSave = true
 
         // Find the nearest player on the field excluding the currently linked one
         // and any player that is temporarily excluded (ballUnlinkExclusionId)
         const playersOnField = this.players.filter(
-          (p) =>
+          p =>
             p.location === 'field' &&
             p.id !== this.ball.linkedTo &&
-            p.id !== this.ballUnlinkExclusionId,
-        );
+            p.id !== this.ballUnlinkExclusionId
+        )
 
-        let nearestPlayer = null;
-        let minDistance = Infinity;
+        let nearestPlayer = null
+        let minDistance = Infinity
 
         for (const player of playersOnField) {
-          const dx = player.x - x;
-          const dy = player.y - y;
-          const distance = Math.sqrt(dx * dx + dy * dy);
+          const dx = player.x - x
+          const dy = player.y - y
+          const distance = Math.sqrt(dx * dx + dy * dy)
           if (distance < minDistance) {
-            minDistance = distance;
-            nearestPlayer = player;
+            minDistance = distance
+            nearestPlayer = player
           }
         }
 
         if (nearestPlayer && minDistance < 30) {
           // Snap to the nearest player and establish the link
-          this.ball.linkedTo = nearestPlayer.id;
-          this.ball.x = nearestPlayer.x + 15;
-          this.ball.y = nearestPlayer.y;
+          this.ball.linkedTo = nearestPlayer.id
+          this.ball.x = nearestPlayer.x + 15
+          this.ball.y = nearestPlayer.y
         } else if (this.ball.linkedTo) {
           // Ball is currently linked — check distance to linked player
-          const linkedPlayer = this.players.find((p) => p.id === this.ball.linkedTo);
+          const linkedPlayer = this.players.find(p => p.id === this.ball.linkedTo)
           if (linkedPlayer) {
-            const dx = linkedPlayer.x - x;
-            const dy = linkedPlayer.y - y;
-            const distToLinked = Math.sqrt(dx * dx + dy * dy);
+            const dx = linkedPlayer.x - x
+            const dy = linkedPlayer.y - y
+            const distToLinked = Math.sqrt(dx * dx + dy * dy)
             if (distToLinked >= 30) {
               // Pulled away beyond threshold — unlink and add temporary exclusion
-              this.ball.linkedTo = null;
-              this.ballUnlinkExclusionId = linkedPlayer.id;
-              this.ball.x = x;
-              this.ball.y = y;
+              this.ball.linkedTo = null
+              this.ballUnlinkExclusionId = linkedPlayer.id
+              this.ball.x = x
+              this.ball.y = y
             } else {
               // Still within range — stay snapped to the player
-              this.ball.x = linkedPlayer.x + 15;
-              this.ball.y = linkedPlayer.y;
+              this.ball.x = linkedPlayer.x + 15
+              this.ball.y = linkedPlayer.y
             }
           }
         } else {
           // Not linked and no new link — follow the cursor
-          this.ball.x = x;
-          this.ball.y = y;
+          this.ball.x = x
+          this.ball.y = y
         }
       }
 
       // Auto-save: persist the position change into the active keyframe
       if (shouldSave) {
-        const playbackStore = await this._getPlaybackStore();
-        await playbackStore.saveSnapshot();
+        const playbackStore = await this._getPlaybackStore()
+        await playbackStore.saveSnapshot()
       }
     },
     /**
@@ -294,31 +294,31 @@ export const usePlayStore = defineStore('play', {
      */
     async returnToBench(itemType, id) {
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
       if (itemType === 'player') {
-        const player = this.players.find((entry) => entry.id === id);
+        const player = this.players.find(entry => entry.id === id)
         if (!player) {
-          return;
+          return
         }
-        player.location = 'bench';
-        player.x = 0;
-        player.y = 0;
+        player.location = 'bench'
+        player.x = 0
+        player.y = 0
 
         // If the ball was linked to this player, unlink it
         if (this.ball.linkedTo === player.id) {
-          this.ball.linkedTo = null;
+          this.ball.linkedTo = null
         }
       } else if (itemType === 'ball' && this.ball.id === id) {
-        this.ball.location = 'bench';
-        this.ball.x = 0;
-        this.ball.y = 0;
-        this.ball.linkedTo = null; // Clear link when ball returns to bench
+        this.ball.location = 'bench'
+        this.ball.x = 0
+        this.ball.y = 0
+        this.ball.linkedTo = null // Clear link when ball returns to bench
       }
 
       // Auto-save: persist the position change into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
     },
 
     /**
@@ -330,11 +330,11 @@ export const usePlayStore = defineStore('play', {
      * @param {{id: string, type: string, color: string, width: number, opacity: number, points?: Array<{x: number, y: number}>, startX?: number, startY?: number, endX?: number, endY?: number}} drawing - The drawing object to add.
      */
     async addDrawing(drawing) {
-      this.drawings.push(drawing);
+      this.drawings.push(drawing)
 
       // Auto-save: persist drawings into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
     },
     /**
      * Updates specific properties of a drawing by ID.
@@ -342,58 +342,58 @@ export const usePlayStore = defineStore('play', {
      * @param {object} updates - An object with the properties to merge into the drawing.
      */
     async updateDrawing(id, updates) {
-      const drawing = this.drawings.find((d) => d.id === id);
+      const drawing = this.drawings.find(d => d.id === id)
       if (drawing) {
-        Object.assign(drawing, updates);
+        Object.assign(drawing, updates)
       }
 
       // Auto-save: persist drawings into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
     },
     /**
      * Removes a drawing from the array by ID.
      * @param {string} id - The ID of the drawing to remove.
      */
     async removeDrawing(id) {
-      this.drawings = this.drawings.filter((d) => d.id !== id);
+      this.drawings = this.drawings.filter(d => d.id !== id)
 
       // Auto-save: persist drawings into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
     },
     /**
      * Clears all drawings from the array.
      */
     async clearDrawings() {
-      this.drawings = [];
+      this.drawings = []
 
       // Auto-save: persist drawings into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
     },
 
     async resetBoard() {
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
-      this.players.forEach((player) => {
-        player.location = 'bench';
-        player.x = 0;
-        player.y = 0;
-        player.lastMovedTimestamp = 0;
-      });
+      this.players.forEach(player => {
+        player.location = 'bench'
+        player.x = 0
+        player.y = 0
+        player.lastMovedTimestamp = 0
+      })
 
-      this.ball.location = 'bench';
-      this.ball.x = 0;
-      this.ball.y = 0;
-      this.ball.linkedTo = null;
-      this.ballUnlinkExclusionId = null;
-      this.ball.lastMovedTimestamp = 0;
+      this.ball.location = 'bench'
+      this.ball.x = 0
+      this.ball.y = 0
+      this.ball.linkedTo = null
+      this.ballUnlinkExclusionId = null
+      this.ball.lastMovedTimestamp = 0
 
       // Auto-save: persist the reset state into the active keyframe
-      const playbackStore = await this._getPlaybackStore();
-      await playbackStore.saveSnapshot();
-    },
-  },
-});
+      const playbackStore = await this._getPlaybackStore()
+      await playbackStore.saveSnapshot()
+    }
+  }
+})

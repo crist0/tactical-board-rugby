@@ -22,11 +22,11 @@
 </template>
 
 <script setup>
-import { useUiStore } from '@/stores/uiStore';
+import { useUiStore } from '@/stores/uiStore'
 
-const uiStore = useUiStore();
-const verticalLines = Array.from({ length: 25 }, (_, index) => 20 + index * 50);
-const horizontalLines = Array.from({ length: 15 }, (_, index) => 20 + index * 50);
+const uiStore = useUiStore()
+const verticalLines = Array.from({ length: 25 }, (_, index) => 20 + index * 50)
+const horizontalLines = Array.from({ length: 15 }, (_, index) => 20 + index * 50)
 </script>
 
 <style lang="scss" scoped>

@@ -1,142 +1,190 @@
 <template>
-  <div class="left-sidebar">
-    <!-- === Existing Controls Section === -->
-    <div class="section-title">Tools</div>
-
-    <button
-      class="tool-button icon-button"
-      :class="{ 'tool-button--active': uiStore.showGrid }"
-      type="button"
-      aria-label="Toggle field grid"
-      title="Toggle field grid"
-      @click="uiStore.toggleGrid"
+  <aside class="left-sidebar-wrapper">
+    <div
+      class="left-sidebar-inner"
+      :class="{ 'left-sidebar-inner--collapsed': !uiStore.isLeftSidebarOpen }"
     >
-      <Grid3x3 :size="16" />
-      <span>Grid</span>
-    </button>
+      <!-- === Existing Controls Section === -->
+      <div class="section-title">Tools</div>
 
-    <div class="size-control">
-      <label class="control-label" for="element-size">
-        Size: {{ uiStore.playerSize.toFixed(1) }}m
-      </label>
-      <input
-        id="element-size"
-        class="range-slider"
-        type="range"
-        min="1"
-        max="5"
-        step="0.1"
-        :value="uiStore.playerSize"
-        @input="handleSizeInput"
-      />
-    </div>
-
-    <hr class="divider" />
-
-    <!-- === Drawing Tools Section === -->
-    <div class="section-title">Drawing</div>
-
-    <div class="tools-grid">
       <button
-        v-for="tool in tools"
-        :key="tool.id"
-        class="tool-button"
-        :class="{ 'tool-button--active': drawingStore.activeTool === tool.id }"
+        class="tool-button icon-button"
+        :class="{ 'tool-button--active': uiStore.showGrid }"
         type="button"
-        :aria-label="tool.label"
-        :title="tool.label"
-        @click="drawingStore.setTool(tool.id)"
+        aria-label="Toggle field grid"
+        title="Toggle field grid"
+        @click="uiStore.toggleGrid"
       >
-        <component :is="tool.icon" :size="16" />
+        <Grid3x3 :size="16" />
+        <span>Grid</span>
       </button>
-    </div>
 
-    <!-- === Drawing Options === -->
-    <div class="options-section">
-      <div class="option-row">
-        <label class="control-label" for="stroke-color">Color</label>
-        <input
-          id="stroke-color"
-          class="color-picker"
-          type="color"
-          :value="drawingStore.strokeColor"
-          @input="drawingStore.setColor($event.target.value)"
-        />
-      </div>
-
-      <div class="option-row">
-        <label class="control-label" for="stroke-width">
-          Width: {{ drawingStore.strokeWidth }}
+      <div class="size-control">
+        <label class="control-label" for="element-size">
+          Size: {{ uiStore.playerSize.toFixed(1) }}m
         </label>
         <input
-          id="stroke-width"
+          id="element-size"
           class="range-slider"
           type="range"
           min="1"
-          max="10"
-          step="1"
-          :value="drawingStore.strokeWidth"
-          @input="drawingStore.setWidth(Number($event.target.value))"
-        />
-      </div>
-
-      <div class="option-row">
-        <label class="control-label" for="stroke-opacity">
-          Opacity: {{ drawingStore.strokeOpacity.toFixed(1) }}
-        </label>
-        <input
-          id="stroke-opacity"
-          class="range-slider"
-          type="range"
-          min="0.1"
-          max="1.0"
+          max="5"
           step="0.1"
-          :value="drawingStore.strokeOpacity"
-          @input="drawingStore.setOpacity(Number($event.target.value))"
+          :value="uiStore.playerSize"
+          @input="handleSizeInput"
         />
       </div>
 
-      <div class="option-row">
-        <label class="control-label" for="stroke-style">Line Style</label>
-        <select
-          id="stroke-style"
-          class="select-input"
-          :value="drawingStore.strokeStyle"
-          @change="drawingStore.setStrokeStyle($event.target.value)"
+      <hr class="divider" />
+
+      <!-- === Drawing Tools Section === -->
+      <div class="section-title">Drawing</div>
+
+      <div class="tools-grid">
+        <button
+          v-for="tool in tools"
+          :key="tool.id"
+          class="tool-button"
+          :class="{ 'tool-button--active': drawingStore.activeTool === tool.id }"
+          type="button"
+          :aria-label="tool.label"
+          :title="tool.label"
+          @click="drawingStore.setTool(tool.id)"
         >
-          <option value="solid">Solid</option>
-          <option value="dashed">Dashed</option>
-          <option value="dotted">Dotted</option>
-        </select>
+          <component :is="tool.icon" :size="16" />
+        </button>
       </div>
 
-      <div v-if="drawingStore.canUseArrowhead" class="option-row option-row--checkbox">
-        <label class="control-label" for="with-arrowhead">Arrowhead</label>
-        <input
-          id="with-arrowhead"
-          class="checkbox-input"
-          type="checkbox"
-          :checked="drawingStore.withArrowhead"
-          @change="drawingStore.toggleArrowhead()"
-        />
+      <!-- === Drawing Options === -->
+      <div class="options-section">
+        <div class="option-row">
+          <label class="control-label" for="stroke-color">Color</label>
+          <input
+            id="stroke-color"
+            class="color-picker"
+            type="color"
+            :value="drawingStore.strokeColor"
+            @input="drawingStore.setColor($event.target.value)"
+          />
+        </div>
+
+        <div class="option-row">
+          <label class="control-label" for="stroke-width">
+            Width: {{ drawingStore.strokeWidth }}
+          </label>
+          <input
+            id="stroke-width"
+            class="range-slider"
+            type="range"
+            min="1"
+            max="10"
+            step="1"
+            :value="drawingStore.strokeWidth"
+            @input="drawingStore.setWidth(Number($event.target.value))"
+          />
+        </div>
+
+        <div class="option-row">
+          <label class="control-label" for="stroke-opacity">
+            Opacity: {{ drawingStore.strokeOpacity.toFixed(1) }}
+          </label>
+          <input
+            id="stroke-opacity"
+            class="range-slider"
+            type="range"
+            min="0.1"
+            max="1.0"
+            step="0.1"
+            :value="drawingStore.strokeOpacity"
+            @input="drawingStore.setOpacity(Number($event.target.value))"
+          />
+        </div>
+
+        <div class="option-row">
+          <label class="control-label" for="stroke-style">Line Style</label>
+          <select
+            id="stroke-style"
+            class="select-input"
+            :value="drawingStore.strokeStyle"
+            @change="drawingStore.setStrokeStyle($event.target.value)"
+          >
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="dotted">Dotted</option>
+          </select>
+        </div>
+
+        <div v-if="drawingStore.canUseArrowhead" class="option-row option-row--checkbox">
+          <label class="control-label" for="with-arrowhead">Arrowhead</label>
+          <input
+            id="with-arrowhead"
+            class="checkbox-input"
+            type="checkbox"
+            :checked="drawingStore.withArrowhead"
+            @change="drawingStore.toggleArrowhead()"
+          />
+        </div>
       </div>
+
+      <button
+        class="tool-button clear-button"
+        type="button"
+        aria-label="Clear current drawings"
+        title="Clear current drawings"
+        @click="drawingStore.clearDrawings()"
+      >
+        <Trash2 :size="16" />
+        <span>Clear Drawings</span>
+      </button>
+
+      <hr class="divider" />
+
+      <ZoomControls class="zoom-controls-slot" />
     </div>
 
     <button
-      class="tool-button clear-button"
+      class="sidebar-handle sidebar-handle--left"
       type="button"
-      aria-label="Clear current drawings"
-      title="Clear current drawings"
-      @click="drawingStore.clearDrawings()"
+      :aria-label="uiStore.isLeftSidebarOpen ? 'Close tools panel' : 'Open tools panel'"
+      :title="uiStore.isLeftSidebarOpen ? 'Close tools panel' : 'Open tools panel'"
+      @click="uiStore.toggleLeftSidebar"
     >
-      <Trash2 :size="16" />
-      <span>Clear Drawings</span>
+      <svg
+        v-if="uiStore.isLeftSidebarOpen"
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <polyline
+          points="15 18 9 12 15 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <svg
+        v-else
+        xmlns="http://www.w3.org/2000/svg"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <polyline
+          points="9 18 15 12 9 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
     </button>
-
-    <hr class="divider" />
-
-    <ZoomControls class="zoom-controls-slot" />
-  </div>
+  </aside>
 </template>
 
 <script setup>
@@ -152,14 +200,14 @@ import {
   Eraser,
   Type,
   Move,
-  Trash2,
-} from 'lucide-vue-next';
-import ZoomControls from '@/components/controls/ZoomControls.vue';
-import { useUiStore } from '@/stores/uiStore';
-import { useDrawingStore } from '@/stores/drawingStore';
+  Trash2
+} from 'lucide-vue-next'
+import ZoomControls from '@/components/controls/ZoomControls.vue'
+import { useUiStore } from '@/stores/uiStore'
+import { useDrawingStore } from '@/stores/drawingStore'
 
-const uiStore = useUiStore();
-const drawingStore = useDrawingStore();
+const uiStore = useUiStore()
+const drawingStore = useDrawingStore()
 
 /**
  * Tool definitions used to render the tools grid.
@@ -176,32 +224,89 @@ const tools = [
   { id: 'triangle', label: 'Triangle', icon: Triangle },
   { id: 'eraser', label: 'Eraser', icon: Eraser },
   { id: 'move', label: 'Move Annotations', icon: Move },
-  { id: 'text', label: 'Text', icon: Type },
-];
+  { id: 'text', label: 'Text', icon: Type }
+]
 
 /**
  * Handles the input event for the size slider.
  * @param {Event} event The input event.
  */
-const handleSizeInput = (event) => {
-  const nextSize = Number.parseFloat(event.target.value);
+const handleSizeInput = event => {
+  const nextSize = Number.parseFloat(event.target.value)
   if (!Number.isNaN(nextSize)) {
-    uiStore.setPlayerSize(nextSize);
+    uiStore.setPlayerSize(nextSize)
   }
-};
+}
 </script>
 
 <style lang="scss" scoped>
-.left-sidebar {
+.left-sidebar-wrapper {
+  position: relative;
+  overflow: visible;
+  background-color: #1e293b;
+  height: 100%;
+}
+
+.left-sidebar-inner {
   display: flex;
   flex-direction: column;
-  background-color: #1e293b;
   color: #f1f5f9;
   padding: 16px 12px;
   gap: 10px;
   overflow-y: auto;
+  width: var(--sidebar-inner-width, 280px);
+  transition:
+    width 0.25s ease,
+    opacity 0.25s ease;
+
+  &.left-sidebar-inner--collapsed {
+    width: 0;
+    opacity: 0;
+    overflow: hidden;
+    padding: 0;
+    pointer-events: none;
+  }
 }
 
+/* ── Sidebar handle (shared between left and right) ── */
+.sidebar-handle {
+  position: absolute;
+  top: 50%;
+  z-index: 30;
+  width: 28px;
+  height: 48px;
+  padding: 0;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    background-color: #334155;
+  }
+}
+
+.sidebar-handle--left {
+  left: 100%;
+  border-radius: 0 6px 6px 0;
+  border: 1px solid #475569;
+  border-style: solid solid solid none;
+  border-color: #475569;
+}
+
+/* shared handle svg */
+.sidebar-handle svg {
+  display: block;
+}
+
+/* ── Original left-sidebar content styles ── */
 .section-title {
   font-size: 12px;
   font-weight: 700;

@@ -10,7 +10,12 @@
       <ZoomOut :size="16" />
     </button>
 
-    <button class="zoom-button zoom-button--center" type="button" aria-label="Reset zoom" @click="uiStore.resetZoom">
+    <button
+      class="zoom-button zoom-button--center"
+      type="button"
+      aria-label="Reset zoom"
+      @click="uiStore.resetZoom"
+    >
       <RotateCcw :size="14" />
       <span>{{ zoomPercentage }}%</span>
     </button>
@@ -28,16 +33,16 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
-import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-vue-next';
-import { useUiStore } from '@/stores/uiStore';
+import { computed } from 'vue'
+import { RotateCcw, ZoomIn, ZoomOut } from 'lucide-vue-next'
+import { useUiStore } from '@/stores/uiStore'
 
-const uiStore = useUiStore();
+const uiStore = useUiStore()
 /**
  * Calculates the zoom level as a percentage.
  * @returns {number} The zoom level percentage.
  */
-const zoomPercentage = computed(() => Math.round(uiStore.zoomLevel * 100));
+const zoomPercentage = computed(() => Math.round(uiStore.zoomLevel * 100))
 </script>
 
 <style lang="scss" scoped>

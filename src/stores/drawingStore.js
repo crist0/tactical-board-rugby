@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia';
+import { defineStore } from 'pinia'
 
 export const useDrawingStore = defineStore('drawing', {
   state: () => ({
@@ -21,7 +21,7 @@ export const useDrawingStore = defineStore('drawing', {
     /** @type {boolean} Whether the text has a border/outline */
     hasBorder: false,
     /** @type {'left'|'center'|'right'} Text horizontal alignment */
-    textAlign: 'center',
+    textAlign: 'center'
   }),
 
   getters: {
@@ -31,8 +31,8 @@ export const useDrawingStore = defineStore('drawing', {
      * @returns {boolean}
      */
     canUseArrowhead() {
-      return ['pencil', 'line', 'curve'].includes(this.activeTool);
-    },
+      return ['pencil', 'line', 'curve'].includes(this.activeTool)
+    }
   },
 
   actions: {
@@ -41,7 +41,7 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {'cursor'|'pencil'|'line'|'curve'|'rectangle'|'circle'|'triangle'|'eraser'|'text'|'move'} tool
      */
     setTool(tool) {
-      this.activeTool = tool;
+      this.activeTool = tool
     },
 
     /**
@@ -49,7 +49,7 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {string} color - A valid hex color string.
      */
     setColor(color) {
-      this.strokeColor = color;
+      this.strokeColor = color
     },
 
     /**
@@ -57,7 +57,7 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {number} width - Must be between 1 and 10.
      */
     setWidth(width) {
-      this.strokeWidth = Math.max(1, Math.min(10, width));
+      this.strokeWidth = Math.max(1, Math.min(10, width))
     },
 
     /**
@@ -65,14 +65,14 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {number} opacity - Must be between 0.1 and 1.0.
      */
     setOpacity(opacity) {
-      this.strokeOpacity = Math.max(0.1, Math.min(1.0, opacity));
+      this.strokeOpacity = Math.max(0.1, Math.min(1.0, opacity))
     },
 
     /**
      * Toggles the arrowhead option on or off.
      */
     toggleArrowhead() {
-      this.withArrowhead = !this.withArrowhead;
+      this.withArrowhead = !this.withArrowhead
     },
 
     /**
@@ -80,7 +80,7 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {'solid'|'dashed'|'dotted'} style
      */
     setStrokeStyle(style) {
-      this.strokeStyle = style;
+      this.strokeStyle = style
     },
 
     /**
@@ -88,21 +88,21 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {number} size - Must be between 8 and 72.
      */
     setFontSize(size) {
-      this.fontSize = Math.max(8, Math.min(72, size));
+      this.fontSize = Math.max(8, Math.min(72, size))
     },
 
     /**
      * Toggles the shadow effect for the text tool.
      */
     toggleShadow() {
-      this.hasShadow = !this.hasShadow;
+      this.hasShadow = !this.hasShadow
     },
 
     /**
      * Toggles the border/outline for the text tool.
      */
     toggleBorder() {
-      this.hasBorder = !this.hasBorder;
+      this.hasBorder = !this.hasBorder
     },
 
     /**
@@ -110,7 +110,7 @@ export const useDrawingStore = defineStore('drawing', {
      * @param {'left'|'center'|'right'} align
      */
     setTextAlign(align) {
-      this.textAlign = align;
+      this.textAlign = align
     },
 
     /**
@@ -119,9 +119,9 @@ export const useDrawingStore = defineStore('drawing', {
      * @returns {Promise<void>}
      */
     async clearDrawings() {
-      const { usePlayStore } = await import('@/stores/playStore');
-      const playStore = usePlayStore();
-      await playStore.clearDrawings();
-    },
-  },
-});
+      const { usePlayStore } = await import('@/stores/playStore')
+      const playStore = usePlayStore()
+      await playStore.clearDrawings()
+    }
+  }
+})

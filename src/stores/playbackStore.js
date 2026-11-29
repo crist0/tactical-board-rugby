@@ -1,4 +1,4 @@
-import { defineStore } from 'pinia';
+import { defineStore } from 'pinia'
 
 /**
  * Deep clone helper to ensure keyframes are independent snapshots
@@ -7,7 +7,7 @@ import { defineStore } from 'pinia';
  * @param {T} obj - The object to deep clone.
  * @returns {T} A deep copy of the object.
  */
-const deepClone = (obj) => JSON.parse(JSON.stringify(obj));
+const deepClone = obj => JSON.parse(JSON.stringify(obj))
 
 /**
  * Creates a lightweight snapshot of playStore state.
@@ -15,22 +15,22 @@ const deepClone = (obj) => JSON.parse(JSON.stringify(obj));
  * @param {import('pinia').StoreGeneric} playStore - The play store instance.
  * @returns {{ players: Array<{id: string, x: number, y: number, location: string}>, ball: {id: string, x: number, y: number, location: string, linkedTo: string|null} }}
  */
-const createSnapshot = (playStore) => ({
-  players: playStore.players.map((p) => ({
+const createSnapshot = playStore => ({
+  players: playStore.players.map(p => ({
     id: p.id,
     x: p.x,
     y: p.y,
-    location: p.location,
+    location: p.location
   })),
   ball: {
     id: playStore.ball.id,
     x: playStore.ball.x,
     y: playStore.ball.y,
     location: playStore.ball.location,
-    linkedTo: playStore.ball.linkedTo,
+    linkedTo: playStore.ball.linkedTo
   },
-  drawings: deepClone(playStore.drawings),
-});
+  drawings: deepClone(playStore.drawings)
+})
 
 /**
  * Linearly interpolates between two values.
@@ -39,7 +39,7 @@ const createSnapshot = (playStore) => ({
  * @param {number} t - Progress from 0.0 to 1.0.
  * @returns {number} The interpolated value.
  */
-const lerp = (start, end, t) => start + (end - start) * t;
+const lerp = (start, end, t) => start + (end - start) * t
 
 export const usePlaybackStore = defineStore('playback', {
   state: () => ({
@@ -68,7 +68,7 @@ export const usePlaybackStore = defineStore('playback', {
     /** @type {{ players: Array<{id: string, x: number, y: number, location: string}>, ball: {id: string, x: number, y: number, location: string, linkedTo: string|null} }|null} */
     _interpolationFromKeyframe: null,
     /** @type {{ players: Array<{id: string, x: number, y: number, location: string}>, ball: {id: string, x: number, y: number, location: string, linkedTo: string|null} }|null} */
-    _interpolationToKeyframe: null,
+    _interpolationToKeyframe: null
   }),
 
   actions: {
@@ -78,8 +78,8 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<import('pinia').StoreGeneric>} The history store instance.
      */
     async _getHistoryStore() {
-      const { useHistoryStore } = await import('@/stores/historyStore');
-      return useHistoryStore();
+      const { useHistoryStore } = await import('@/stores/historyStore')
+      return useHistoryStore()
     },
 
     /**
@@ -88,8 +88,8 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<import('pinia').StoreGeneric>} The play store instance.
      */
     async _getPlayStore() {
-      const { usePlayStore } = await import('@/stores/playStore');
-      return usePlayStore();
+      const { usePlayStore } = await import('@/stores/playStore')
+      return usePlayStore()
     },
 
     /**
@@ -99,9 +99,9 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async initialize() {
-      const playStore = await this._getPlayStore();
-      this.keyframes = [createSnapshot(playStore)];
-      this.currentKeyframeIndex = 0;
+      const playStore = await this._getPlayStore()
+      this.keyframes = [createSnapshot(playStore)]
+      this.currentKeyframeIndex = 0
     },
 
     /**
@@ -109,8 +109,8 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<{players: Array<{id: string, x: number, y: number, location: string}>, ball: {id: string, x: number, y: number, location: string, linkedTo: string|null}}>}
      */
     async _captureSnapshot() {
-      const playStore = await this._getPlayStore();
-      return createSnapshot(playStore);
+      const playStore = await this._getPlayStore()
+      return createSnapshot(playStore)
     },
 
     /**
@@ -119,24 +119,24 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async _applySnapshot(snapshot) {
-      const playStore = await this._getPlayStore();
+      const playStore = await this._getPlayStore()
 
       for (const snapPlayer of snapshot.players) {
-        const player = playStore.players.find((p) => p.id === snapPlayer.id);
+        const player = playStore.players.find(p => p.id === snapPlayer.id)
         if (player) {
-          player.x = snapPlayer.x;
-          player.y = snapPlayer.y;
-          player.location = snapPlayer.location;
+          player.x = snapPlayer.x
+          player.y = snapPlayer.y
+          player.location = snapPlayer.location
         }
       }
 
-      playStore.ball.x = snapshot.ball.x;
-      playStore.ball.y = snapshot.ball.y;
-      playStore.ball.location = snapshot.ball.location;
-      playStore.ball.linkedTo = snapshot.ball.linkedTo;
+      playStore.ball.x = snapshot.ball.x
+      playStore.ball.y = snapshot.ball.y
+      playStore.ball.location = snapshot.ball.location
+      playStore.ball.linkedTo = snapshot.ball.linkedTo
 
       // Overwrite drawings — replace the array entirely
-      playStore.drawings = deepClone(snapshot.drawings || []);
+      playStore.drawings = deepClone(snapshot.drawings || [])
     },
 
     /**
@@ -145,11 +145,9 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async saveSnapshot() {
       if (this.keyframes.length === 0) {
-        return;
+        return
       }
-      this.keyframes[this.currentKeyframeIndex] = deepClone(
-        await this._captureSnapshot(),
-      );
+      this.keyframes[this.currentKeyframeIndex] = deepClone(await this._captureSnapshot())
     },
 
     /**
@@ -161,13 +159,13 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async loadKeyframe(index) {
       if (index < 0 || index >= this.keyframes.length) {
-        return;
+        return
       }
 
-      this.currentKeyframeIndex = index;
-      this._currentProgress = 0;
-      this._lastFrameTime = null;
-      await this._applySnapshot(this.keyframes[index]);
+      this.currentKeyframeIndex = index
+      this._currentProgress = 0
+      this._lastFrameTime = null
+      await this._applySnapshot(this.keyframes[index])
     },
 
     /**
@@ -178,15 +176,15 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async addKeyframe() {
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
       const snapshot =
         this.keyframes.length > 0
           ? deepClone(this.keyframes[this.keyframes.length - 1])
-          : deepClone(await this._captureSnapshot());
+          : deepClone(await this._captureSnapshot())
 
-      this.keyframes.push(snapshot);
-      this.currentKeyframeIndex = this.keyframes.length - 1;
+      this.keyframes.push(snapshot)
+      this.currentKeyframeIndex = this.keyframes.length - 1
     },
 
     /**
@@ -196,15 +194,15 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async duplicateKeyframeToEnd(index) {
       if (index < 0 || index >= this.keyframes.length) {
-        return;
+        return
       }
 
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
-      const cloned = deepClone(this.keyframes[index]);
-      this.keyframes.push(cloned);
-      this.currentKeyframeIndex = this.keyframes.length - 1;
+      const cloned = deepClone(this.keyframes[index])
+      this.keyframes.push(cloned)
+      this.currentKeyframeIndex = this.keyframes.length - 1
     },
 
     /**
@@ -215,15 +213,15 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async insertKeyframeAfter(index) {
       if (index < 0 || index > this.keyframes.length) {
-        return;
+        return
       }
 
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
-      const cloned = deepClone(this.keyframes[index]);
-      this.keyframes.splice(index + 1, 0, cloned);
-      this.currentKeyframeIndex = index + 1;
+      const cloned = deepClone(this.keyframes[index])
+      this.keyframes.splice(index + 1, 0, cloned)
+      this.currentKeyframeIndex = index + 1
     },
 
     /**
@@ -236,28 +234,25 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async deleteKeyframe(index) {
       if (index < 0 || index >= this.keyframes.length) {
-        return;
+        return
       }
 
       // Never allow deleting the last remaining keyframe
       if (this.keyframes.length <= 1) {
-        return;
+        return
       }
 
       // Save undo state BEFORE any mutation
-      await (await this._getHistoryStore()).saveState();
+      await (await this._getHistoryStore()).saveState()
 
-      this.keyframes.splice(index, 1);
+      this.keyframes.splice(index, 1)
 
       if (this.currentKeyframeIndex >= this.keyframes.length) {
-        this.currentKeyframeIndex = this.keyframes.length - 1;
+        this.currentKeyframeIndex = this.keyframes.length - 1
       } else if (index < this.currentKeyframeIndex) {
-        this.currentKeyframeIndex--;
+        this.currentKeyframeIndex--
       } else if (index === this.currentKeyframeIndex) {
-        this.currentKeyframeIndex = Math.min(
-          this.currentKeyframeIndex,
-          this.keyframes.length - 1,
-        );
+        this.currentKeyframeIndex = Math.min(this.currentKeyframeIndex, this.keyframes.length - 1)
       }
     },
 
@@ -266,9 +261,9 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async resetKeyframes() {
-      const snapshot = deepClone(await this._captureSnapshot());
-      this.keyframes = [snapshot];
-      this.currentKeyframeIndex = 0;
+      const snapshot = deepClone(await this._captureSnapshot())
+      this.keyframes = [snapshot]
+      this.currentKeyframeIndex = 0
     },
 
     // --- Playback actions ---
@@ -282,72 +277,72 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async _tick(timestamp) {
       if (!this.isPlaying) {
-        return;
+        return
       }
 
       // Initialize _lastFrameTime on the first tick of a segment (including resume from pause)
       if (this._lastFrameTime === null) {
-        this._lastFrameTime = timestamp;
+        this._lastFrameTime = timestamp
       }
 
       // Compute delta time and accumulate progress
-      const deltaTime = timestamp - this._lastFrameTime;
-      this._lastFrameTime = timestamp;
+      const deltaTime = timestamp - this._lastFrameTime
+      this._lastFrameTime = timestamp
 
-      const duration = 1000 / this.playbackSpeed;
-      this._currentProgress += deltaTime / duration;
-      const progress = Math.min(this._currentProgress, 1.0);
+      const duration = 1000 / this.playbackSpeed
+      this._currentProgress += deltaTime / duration
+      const progress = Math.min(this._currentProgress, 1.0)
 
-      const fromKF = this._interpolationFromKeyframe;
-      const toKF = this._interpolationToKeyframe;
+      const fromKF = this._interpolationFromKeyframe
+      const toKF = this._interpolationToKeyframe
 
       if (fromKF && toKF) {
-        const playStore = await this._getPlayStore();
+        const playStore = await this._getPlayStore()
 
         // Interpolate players
         for (const fromPlayer of fromKF.players) {
-          const toPlayer = toKF.players.find((p) => p.id === fromPlayer.id);
-          const livePlayer = playStore.players.find((p) => p.id === fromPlayer.id);
+          const toPlayer = toKF.players.find(p => p.id === fromPlayer.id)
+          const livePlayer = playStore.players.find(p => p.id === fromPlayer.id)
 
           if (!livePlayer) {
-            continue;
+            continue
           }
 
           if (toPlayer) {
             if (fromPlayer.location !== toPlayer.location) {
               // Location changed (e.g., bench ↔ field) — do NOT interpolate position.
               // Keep the player at their from-keyframe position until the final snap.
-              livePlayer.x = fromPlayer.x;
-              livePlayer.y = fromPlayer.y;
-              livePlayer.location = fromPlayer.location;
+              livePlayer.x = fromPlayer.x
+              livePlayer.y = fromPlayer.y
+              livePlayer.location = fromPlayer.location
             } else {
               // Same location — interpolate position normally
-              livePlayer.x = lerp(fromPlayer.x, toPlayer.x, progress);
-              livePlayer.y = lerp(fromPlayer.y, toPlayer.y, progress);
-              livePlayer.location = fromPlayer.location;
+              livePlayer.x = lerp(fromPlayer.x, toPlayer.x, progress)
+              livePlayer.y = lerp(fromPlayer.y, toPlayer.y, progress)
+              livePlayer.location = fromPlayer.location
             }
           } else {
             // Player is in from-keyframe but not in to-keyframe (e.g., moved to bench)
             // Snap to the from-keyframe position until the transition completes,
             // then the final snap will handle it
-            livePlayer.x = fromPlayer.x;
-            livePlayer.y = fromPlayer.y;
-            livePlayer.location = fromPlayer.location;
+            livePlayer.x = fromPlayer.x
+            livePlayer.y = fromPlayer.y
+            livePlayer.location = fromPlayer.location
           }
         }
 
         // Handle players that are in to-keyframe but NOT in from-keyframe
         // (e.g., a player was brought onto the field)
         for (const toPlayer of toKF.players) {
-          const fromPlayer = fromKF.players.find((p) => p.id === toPlayer.id);
+          const fromPlayer = fromKF.players.find(p => p.id === toPlayer.id)
           if (!fromPlayer) {
-            const livePlayer = playStore.players.find((p) => p.id === toPlayer.id);
+            const livePlayer = playStore.players.find(p => p.id === toPlayer.id)
             if (livePlayer) {
               // Player is new in the to-keyframe — keep them at their current position
               // until the transition completes, then snap to to-keyframe
-              livePlayer.x = toPlayer.x;
-              livePlayer.y = toPlayer.y;
-              livePlayer.location = toPlayer.location;
+              livePlayer.x = toPlayer.x
+              livePlayer.y = toPlayer.y
+              livePlayer.location = toPlayer.location
             }
           }
         }
@@ -356,57 +351,57 @@ export const usePlaybackStore = defineStore('playback', {
         if (fromKF.ball.location !== toKF.ball.location) {
           // Location changed — do NOT interpolate position.
           // Keep the ball at its from-keyframe position until the final snap.
-          playStore.ball.x = fromKF.ball.x;
-          playStore.ball.y = fromKF.ball.y;
-          playStore.ball.location = fromKF.ball.location;
+          playStore.ball.x = fromKF.ball.x
+          playStore.ball.y = fromKF.ball.y
+          playStore.ball.location = fromKF.ball.location
         } else {
           // Same location — interpolate position and location normally
-          playStore.ball.x = lerp(fromKF.ball.x, toKF.ball.x, progress);
-          playStore.ball.y = lerp(fromKF.ball.y, toKF.ball.y, progress);
-          playStore.ball.location = fromKF.ball.location;
+          playStore.ball.x = lerp(fromKF.ball.x, toKF.ball.x, progress)
+          playStore.ball.y = lerp(fromKF.ball.y, toKF.ball.y, progress)
+          playStore.ball.location = fromKF.ball.location
         }
         // Interpolate ball linkedTo at midpoint
         if (progress >= 0.5 && fromKF.ball.linkedTo !== toKF.ball.linkedTo) {
-          playStore.ball.linkedTo = toKF.ball.linkedTo;
+          playStore.ball.linkedTo = toKF.ball.linkedTo
         } else if (progress < 0.5) {
-          playStore.ball.linkedTo = fromKF.ball.linkedTo;
+          playStore.ball.linkedTo = fromKF.ball.linkedTo
         }
       }
 
       if (progress >= 1.0) {
         // Transition complete — snap to the exact to-keyframe positions
         if (toKF) {
-          await this._applySnapshot(toKF);
+          await this._applySnapshot(toKF)
         }
 
         // Advance to the next keyframe
-        const nextIndex = this.currentKeyframeIndex + 1;
+        const nextIndex = this.currentKeyframeIndex + 1
 
         if (nextIndex >= this.keyframes.length) {
           if (this.isLooping) {
             // Loop back to the first keyframe seamlessly
-            this.currentKeyframeIndex = 0;
-            await this._applySnapshot(this.keyframes[0]);
+            this.currentKeyframeIndex = 0
+            await this._applySnapshot(this.keyframes[0])
           } else {
             // Finished the last keyframe — stop playback entirely
-            this.stop();
-            return;
+            this.stop()
+            return
           }
         } else {
-          this.currentKeyframeIndex = nextIndex;
+          this.currentKeyframeIndex = nextIndex
         }
 
         // Reset accumulator for the next segment
-        this._currentProgress = 0;
-        this._lastFrameTime = null;
+        this._currentProgress = 0
+        this._lastFrameTime = null
 
         // Start the next interpolation
-        await this._startNextInterpolation();
+        await this._startNextInterpolation()
       }
 
       // Schedule the next frame if still playing
       if (this.isPlaying) {
-        this.animationFrameId = requestAnimationFrame((ts) => this._tick(ts));
+        this.animationFrameId = requestAnimationFrame(ts => this._tick(ts))
       }
     },
 
@@ -417,17 +412,17 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async _startNextInterpolation() {
       if (this.keyframes.length === 0) {
-        this.pause();
-        return;
+        this.pause()
+        return
       }
 
-      const fromIndex = this.currentKeyframeIndex;
-      const toIndex = (fromIndex + 1) % this.keyframes.length;
+      const fromIndex = this.currentKeyframeIndex
+      const toIndex = (fromIndex + 1) % this.keyframes.length
 
-      this._interpolationFromKeyframe = this.keyframes[fromIndex];
-      this._interpolationToKeyframe = this.keyframes[toIndex];
-      this._currentProgress = 0;
-      this._lastFrameTime = null;
+      this._interpolationFromKeyframe = this.keyframes[fromIndex]
+      this._interpolationToKeyframe = this.keyframes[toIndex]
+      this._currentProgress = 0
+      this._lastFrameTime = null
     },
 
     /**
@@ -435,8 +430,8 @@ export const usePlaybackStore = defineStore('playback', {
      */
     _cancelAnimationFrame() {
       if (this.animationFrameId !== null) {
-        cancelAnimationFrame(this.animationFrameId);
-        this.animationFrameId = null;
+        cancelAnimationFrame(this.animationFrameId)
+        this.animationFrameId = null
       }
     },
 
@@ -446,9 +441,9 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async togglePlayback() {
       if (this.isPlaying) {
-        this.pause();
+        this.pause()
       } else {
-        await this.play();
+        await this.play()
       }
     },
 
@@ -461,24 +456,24 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async play() {
       if (this.keyframes.length === 0) {
-        return;
+        return
       }
 
       // If at the last keyframe, restart from the beginning
       if (this.currentKeyframeIndex >= this.keyframes.length - 1) {
-        this.currentKeyframeIndex = 0;
-        await this._applySnapshot(this.keyframes[0]);
+        this.currentKeyframeIndex = 0
+        await this._applySnapshot(this.keyframes[0])
       }
 
-      this.isPlaying = true;
+      this.isPlaying = true
 
       // Only set up a new interpolation segment when starting fresh (not resuming from pause)
       if (!this._interpolationFromKeyframe) {
-        await this._startNextInterpolation();
+        await this._startNextInterpolation()
       }
 
       // Start the rAF loop
-      this.animationFrameId = requestAnimationFrame((ts) => this._tick(ts));
+      this.animationFrameId = requestAnimationFrame(ts => this._tick(ts))
     },
 
     /**
@@ -489,9 +484,9 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async pause() {
-      this.isPlaying = false;
-      this._cancelAnimationFrame();
-      this._lastFrameTime = null;
+      this.isPlaying = false
+      this._cancelAnimationFrame()
+      this._lastFrameTime = null
       // _currentProgress is preserved — resume will continue from this exact value
     },
 
@@ -500,15 +495,15 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async stop() {
-      this.isPlaying = false;
-      this._cancelAnimationFrame();
+      this.isPlaying = false
+      this._cancelAnimationFrame()
 
-      this._interpolationFromKeyframe = null;
-      this._interpolationToKeyframe = null;
-      this._currentProgress = 0;
-      this._lastFrameTime = null;
+      this._interpolationFromKeyframe = null
+      this._interpolationToKeyframe = null
+      this._currentProgress = 0
+      this._lastFrameTime = null
 
-      await this.loadKeyframe(0);
+      await this.loadKeyframe(0)
     },
 
     /**
@@ -516,7 +511,7 @@ export const usePlaybackStore = defineStore('playback', {
      * When enabled, playback restarts from the first keyframe after reaching the end.
      */
     toggleLoop() {
-      this.isLooping = !this.isLooping;
+      this.isLooping = !this.isLooping
     },
 
     /**
@@ -524,7 +519,7 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async firstFrame() {
-      await this.loadKeyframe(0);
+      await this.loadKeyframe(0)
     },
 
     /**
@@ -533,7 +528,7 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async prevFrame() {
       if (this.currentKeyframeIndex > 0) {
-        await this.loadKeyframe(this.currentKeyframeIndex - 1);
+        await this.loadKeyframe(this.currentKeyframeIndex - 1)
       }
     },
 
@@ -543,7 +538,7 @@ export const usePlaybackStore = defineStore('playback', {
      */
     async nextFrame() {
       if (this.currentKeyframeIndex < this.keyframes.length - 1) {
-        await this.loadKeyframe(this.currentKeyframeIndex + 1);
+        await this.loadKeyframe(this.currentKeyframeIndex + 1)
       }
     },
 
@@ -552,7 +547,7 @@ export const usePlaybackStore = defineStore('playback', {
      * @returns {Promise<void>}
      */
     async lastFrame() {
-      await this.loadKeyframe(this.keyframes.length - 1);
+      await this.loadKeyframe(this.keyframes.length - 1)
     },
 
     /**
@@ -561,7 +556,7 @@ export const usePlaybackStore = defineStore('playback', {
      * @param {number} speed - The new speed multiplier (e.g., 0.5, 1, 2).
      */
     setSpeed(speed) {
-      this.playbackSpeed = speed;
-    },
-  },
-});
+      this.playbackSpeed = speed
+    }
+  }
+})

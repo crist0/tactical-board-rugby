@@ -25,10 +25,10 @@
 </template>
 
 <script setup>
-import { Undo2, Redo2 } from 'lucide-vue-next';
-import { useHistoryStore } from '@/stores/historyStore';
+import { Undo2, Redo2 } from 'lucide-vue-next'
+import { useHistoryStore } from '@/stores/historyStore'
 
-const historyStore = useHistoryStore();
+const historyStore = useHistoryStore()
 </script>
 
 <style lang="scss" scoped>
@@ -64,7 +64,9 @@ const historyStore = useHistoryStore();
   cursor: pointer;
   background-color: transparent;
   color: #9ca3af;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 
   &:hover {
     background-color: #374151;
